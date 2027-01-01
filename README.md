@@ -4,7 +4,7 @@
 
 ## 状態
 
-仕様策定段階。コードはまだない。実装は `docs/` の仕様書に従う。
+開発中。基盤とログインをローカル環境で実装した段階で、まだ公開していない。実装は `docs/` の仕様書に従う。
 
 ## 仕様書
 
@@ -20,12 +20,26 @@
 | [docs/decisions/](docs/decisions/) | ADR（技術選定とその理由） |
 | [docs/test-plan.md](docs/test-plan.md) | 受け入れ基準 |
 
-## 技術構成（予定）
+## 技術構成
 
 - Cloudflare Workers（静的フロントエンドと API を1つの Worker で配信）
 - React + TypeScript（Vite）、API は Hono
 - Cloudflare D1（SQLite）
 - GitHub OAuth（許可したGitHub数値IDのみ利用可）
+
+## ローカルでの実行
+
+```sh
+npm install
+cp .dev.vars.example .dev.vars   # 値を入れる。説明は docs/auth.md
+npm run db:migrate:local
+npm run dev                      # http://localhost:8787
+npm run check                    # 型検査、ビルド、テスト
+```
+
+Cookie に `Secure` を付けているため、`http://localhost` でのログインには Chrome か Firefox を使う。Safari ではログインが続かないことがある。
+
+`package.json` の `overrides` は、開発ツールが使う `ws` の脆弱性を修正版で解消するための指定。`wrangler` が修正版を使うようになったら削除する。
 
 ## 開発の進め方
 

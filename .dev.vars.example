@@ -1,0 +1,7 @@
+# .dev.vars にコピーして値を入れる（.dev.vars はコミットしない）。説明は docs/auth.md
+APP_ORIGIN=http://localhost:8787
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+ALLOWED_GITHUB_USER_ID=
+# 32バイト以上の乱数。例: openssl rand -base64 32
+SESSION_SECRET=

@@ -15,7 +15,7 @@ test/                   worker/（D1を使う統合テスト）、unit/、e2e/�
 ```
 
 - 技術選定は [ADR-005](decisions/ADR-005-workers.md) に従う。
-- APIはHonoで作る。テストにはVitestと `@cloudflare/vitest-pool-workers` を使い、主要な画面操作はPlaywright（WebKit）で確かめる。
+- APIはHonoで作る。テストにはVitestと `@cloudflare/vitest-plugin` を使い、主要な画面操作はPlaywright（WebKit）で確かめる。
 - `src/shared/` の検証処理を画面とAPIの両方で使う。画面で検証済みの値も、APIで必ず検証する。
 - `npm run check` で型検査、テスト、ビルドをまとめて実行する。
 
@@ -46,11 +46,11 @@ test/                   worker/（D1を使う統合テスト）、unit/、e2e/�
 
 対象要件: M-1、M-12
 
-- [ ] 2B-1 雛形、`wrangler.jsonc`、ローカルD1、`npm run check` を用意する。
-- [ ] 2B-2 共通ミドルウェア（セッション確認、OriginとCSRFの確認、応答ヘッダー、日本語のエラー形式）を作る。
-- [ ] 2B-3 OAuthの開始、コールバック、ログアウトを [auth.md](auth.md) どおりに作る。GitHubへの通信はテストで差し替える。
-- [ ] 2B-4 P-01、P-02、空のP-03、manifest、アイコンを作る。
-- [ ] 2B-5 **利用者の作業:** 公開するホスト名を指定し、OAuth Appを本番用とローカル用に登録し、GitHub数値IDを確認し、シークレットを入力する。シークレットの値はチャットに貼らない。
+- [x] 2B-1 雛形、`wrangler.jsonc`、ローカルD1、`npm run check` を用意する。
+- [x] 2B-2 共通ミドルウェア（セッション確認、OriginとCSRFの確認、応答ヘッダー、日本語のエラー形式）を作る。
+- [x] 2B-3 OAuthの開始、コールバック、ログアウトを [auth.md](auth.md) どおりに作る。GitHubへの通信はテストで差し替える。
+- [x] 2B-4 P-01、P-02、空のP-03、manifest、アイコンを作る。ログアウトできるよう、P-11のアカウント表示とログアウトも先に作る。
+- [ ] 2B-5 **利用者の作業:** 公開するホスト名を指定し（`shiori.mymt.casa` に決定済み）、OAuth Appを本番用とローカル用に登録し、GitHub数値IDを確認し、シークレットを入力する。シークレットの値はチャットに貼らない。
 - [ ] 2B-6 本番D1を作り、マイグレーションを適用してデプロイする。
 
 **完了条件:** T-1-1〜T-1-14。T-1-4は、GitHubの応答を差し替えた自動テストで確かめる。
