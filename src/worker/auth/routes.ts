@@ -20,7 +20,7 @@ const redirectUri = (env: Cloudflare.Env) => `${env.APP_ORIGIN}/auth/callback`;
 
 function loginError(c: Context<AppEnv>, status: 400 | 502, message: string) {
   return c.html(
-    `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ログインできません - Shiori</title></head><body><h1>ログインできません</h1><p>${message}</p><p><a href="/login">ログイン画面へ戻る</a></p></body></html>`,
+    `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>ログインできません - Shiori</title></head><body><h1>ログインできません</h1><p>${message}</p><p><a href="/login">ログイン画面へ戻る</a></p></body></html>`,
     status,
   );
 }
