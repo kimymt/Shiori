@@ -6,6 +6,7 @@
 
 - データベース: Cloudflare D1（SQLite）。
 - 列名は英語の snake_case。
+- D1 は `LIKE` と `GLOB` のパターンを50バイトまでしか受け付けない。長いパターンを制約や検索に使わない（`migrations/0002_fix_isbn_check.sql` で、ISBN の制約をこの上限に収まる形へ直した）。
 - ID は UUID v4 の文字列。アプリ側で生成する。
 - 日付は `YYYY-MM-DD`、日時は UTC の `YYYY-MM-DDTHH:MM:SSZ`（ISO 8601）。
 - 記録日の既定値は、登録操作時の Asia/Tokyo の日付。
