@@ -2,13 +2,14 @@ import type {
   Book,
   BookDetail,
   BookInput,
-  BookListItem,
   BookListResponse,
   Candidate,
   DuplicateBook,
   DuplicatesResponse,
   ErrorResponse,
   LookupResponse,
+  Note,
+  NoteInput,
   SessionResponse,
 } from "../shared/api";
 
@@ -56,13 +57,21 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await (await request(path, { signal })).json()) as T;
 }
 
-export const listBooks = async (signal?: AbortSignal): Promise<BookListItem[]> => (await get<BookListResponse>("/api/books", signal)).books;
+/** searchは ?q=&year=&month= の形 */
+export const listBooks = (search: string, signal?: AbortSignal) => get<BookListResponse>(`/api/books${search}`, signal);
 export const getBook = (id: string, signal?: AbortSignal) => get<BookDetail>(`/api/books/${encodeURIComponent(id)}`, signal);
 export const createBook = (input: BookInput) => send<Book>("POST", "/api/books", input);
 export const updateBook = (id: string, input: BookInput) => send<Book>("PATCH", `/api/books/${encodeURIComponent(id)}`, input);
 
 export async function deleteBook(id: string): Promise<void> {
   await request(`/api/books/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export const createNote = (bookId: string, input: NoteInput) => send<Note>("POST", `/api/books/${encodeURIComponent(bookId)}/notes`, input);
+export const updateNote = (id: string, input: NoteInput) => send<Note>("PATCH", `/api/notes/${encodeURIComponent(id)}`, input);
+
+export async function deleteNote(id: string): Promise<void> {
+  await request(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 export async function findDuplicates(isbn13: string | null, title: string, signal?: AbortSignal): Promise<DuplicateBook[]> {

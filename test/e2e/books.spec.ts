@@ -1,46 +1,15 @@
-import { chromium, expect, type Page, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 import type { Candidate } from "../../src/shared/api";
 import { writeCamera } from "./camera";
+import { addManual, count, lookup, prepare, setup, submit } from "./helpers";
 
 const ISBN = "9784003101018";
 const CAT: Candidate = { title: "吾輩は猫である", authors: "夏目 漱石", publisher: "岩波書店" };
 
-async function setup(page: Page) {
-  const url = test.info().project.use.baseURL!;
-  await page.context().addCookies([{ name: "shiori_session", value: "e2e-session", url, httpOnly: true, secure: true, sameSite: "Lax" }]);
-  // NDLには問い合わせない
-  await page.route("**/api/lookup?*", (route) => route.fulfill({ json: { candidates: [] } }));
-}
-test.beforeEach(async ({ page }) => {
-  await setup(page);
-  await page.goto("/");
-  await page.evaluate(async () => {
-    const { csrf_token } = await (await fetch("/api/session")).json();
-    const { books } = await (await fetch("/api/books")).json();
-    for (const { id } of books) await fetch(`/api/books/${id}`, { method: "DELETE", headers: { "X-CSRF-Token": csrf_token } });
-  });
-});
+test.beforeEach(({ page }) => prepare(page));
 test.afterEach(async ({ page }) => {
   if (!page.isClosed()) expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "横にはみ出さない").toBe(true);
 });
-
-const lookup = (page: Page, candidates: Candidate[], wait?: Promise<void>) =>
-  page.route("**/api/lookup?*", async (route) => {
-    await wait;
-    await route.fulfill({ json: { candidates } });
-  });
-const submit = (page: Page) => page.getByRole("button", { name: "登録", exact: true }).click();
-const count = async (page: Page) => {
-  await page.goto("/");
-  await expect(page.getByText("読み込んでいます。")).toBeHidden();
-  return page.locator(".books li").count();
-};
-async function addManual(page: Page, title: string) {
-  await page.goto("/add/manual");
-  await page.getByLabel("書名").fill(title);
-  await submit(page);
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
-}
 
 test("T-2-5, T-2-7: 書誌がなければ手動で登録でき、編集と削除ができる", async ({ page }) => {
   await page.goto("/");
@@ -179,6 +148,14 @@ for (const [name, code] of [["T-2-1: 978のバーコードを読むと確認画�
       if (code === ISBN) {
         await expect(page).toHaveURL(new RegExp(`/add/confirm\\?isbn=${ISBN}$`));
         await expect(page.getByLabel("書名")).toHaveValue(CAT.title);
+        // T-3-8: 登録した本が枠に残っていても読み直さない
+        await page.getByLabel("登録後、続けて次の本を読み取る").check();
+        await submit(page);
+        const again = page.getByRole("button", { name: "新しい本として登録" });
+        await expect(again.or(page.getByText("登録した本です。"))).toBeVisible();
+        if (await again.isVisible()) await again.click();
+        await expect(page.getByText("登録した本です。")).toBeVisible();
+        await expect(page).toHaveURL(/\/add\/scan$/);
       } else {
         await expect(page.getByRole("status")).toContainText("上段のバーコードを読んでください");
         await expect(page).toHaveURL(/\/add\/scan$/);

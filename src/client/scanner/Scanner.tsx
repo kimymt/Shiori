@@ -22,7 +22,8 @@ function capture(video: HTMLVideoElement, guide: HTMLElement, canvas: HTMLCanvas
   context.drawImage(video, left, top, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
 }
 
-export function Scanner({ onRead }: { onRead: (isbn13: string) => void }) {
+/** ignoreは、枠に残っていても読まないISBN */
+export function Scanner({ ignore, onRead }: { ignore?: string; onRead: (isbn13: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const onReadRef = useRef(onRead);
@@ -79,7 +80,9 @@ export function Scanner({ onRead }: { onRead: (isbn13: string) => void }) {
         const code = decode(canvas);
         if (!code) continue;
         const isbn13 = toIsbn13(code);
-        if (isbn13) {
+        if (isbn13 && isbn13 === ignore) {
+          setMessage("登録した本です。次の本のバーコードを枠に入れてください。");
+        } else if (isbn13) {
           stop();
           setMessage(`読み取りました: ${isbn13}`);
           navigator.vibrate?.(80);
@@ -96,7 +99,7 @@ export function Scanner({ onRead }: { onRead: (isbn13: string) => void }) {
       document.removeEventListener("visibilitychange", onVisibility);
       stop();
     };
-  }, [attempt]);
+  }, [attempt, ignore]);
 
   return (
     <section aria-label="バーコード読取">

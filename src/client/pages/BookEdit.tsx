@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { BookDetail } from "../../shared/api";
 import { parseBook } from "../../shared/book";
 import { deleteBook, getBook, updateBook } from "../api";
 import { BookForm, toDraft } from "../components/BookForm";
 import { ErrorMessage, Page } from "../components/ui";
+import { listPath } from "../listPath";
+import { useAction } from "../useAction";
 import { useLoad } from "../useLoad";
 
 /** P-09 本の編集 */
@@ -23,35 +25,25 @@ export function BookEdit() {
 function EditForm({ book }: { book: BookDetail }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(() => toDraft(book));
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-
-  async function run(action: () => Promise<unknown>, next: string) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await navigate(next, { replace: true });
-    } catch (e) {
-      setError(e);
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }
+  const { busy, error, run, fail } = useAction();
 
   function save() {
     const parsed = parseBook(draft);
-    if (!parsed.ok) return setError(new Error(parsed.message));
-    void run(() => updateBook(book.id, parsed.value), `/books/${book.id}`);
+    if (!parsed.ok) return fail(parsed.message);
+    void run(async () => {
+      await updateBook(book.id, parsed.value);
+      await navigate(`/books/${book.id}`, { replace: true });
+    });
   }
 
   function remove() {
     const notes = book.notes.length ? `メモ・引用${book.notes.length}件も削除されます。` : "";
-    if (confirm(`「${book.title}」を削除しますか？${notes}元に戻せません。`)) void run(() => deleteBook(book.id), "/");
+    if (confirm(`「${book.title}」を削除しますか？${notes}元に戻せません。`)) {
+      void run(async () => {
+        await deleteBook(book.id);
+        await navigate(listPath(), { replace: true });
+      });
+    }
   }
 
   return (

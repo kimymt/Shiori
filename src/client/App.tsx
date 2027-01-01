@@ -8,6 +8,7 @@ import { AddScan } from "./pages/AddScan";
 import { BookDetail } from "./pages/BookDetail";
 import { BookEdit } from "./pages/BookEdit";
 import { BookList } from "./pages/BookList";
+import { NoteEdit, NoteNew } from "./pages/NoteForm";
 import { Settings } from "./pages/Settings";
 
 export function App() {
@@ -43,6 +44,8 @@ export function App() {
       <Route path="/add/manual" element={<AddManual />} />
       <Route path="/books/:id" element={<BookDetail />} />
       <Route path="/books/:id/edit" element={<BookEdit />} />
+      <Route path="/books/:id/notes/new" element={<NoteNew />} />
+      <Route path="/books/:id/notes/:noteId/edit" element={<NoteEdit />} />
       <Route path="/settings" element={<Settings session={session} />} />
       <Route path="*" element={<main className="center"><h1>ページが見つかりません</h1><Link className="button" to="/">一覧へ戻る</Link></main>} />
     </Routes>

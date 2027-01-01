@@ -1,9 +1,12 @@
 import { Link, useParams } from "react-router";
 import { getBook } from "../api";
 import { ErrorMessage, Page } from "../components/ui";
+import { listPath } from "../listPath";
 import { useLoad } from "../useLoad";
 
-/** P-08 本の詳細。メモ・引用はフェーズ4で作る */
+export const NOTE_KIND = { memo: "メモ", quote: "引用" } as const;
+
+/** P-08 本の詳細 */
 export function BookDetail() {
   const id = useParams().id!;
   const { data: book, error, reload } = useLoad((signal) => getBook(id, signal), id);
@@ -16,7 +19,7 @@ export function BookDetail() {
     ["種類", book.kind],
   ].filter(([, value]) => value);
   return (
-    <Page title="本の詳細" back="/" action={book && <Link className="button" to={`/books/${id}/edit`}>編集</Link>}>
+    <Page title="本の詳細" back={listPath()} action={book && <Link className="button" to={`/books/${id}/edit`}>編集</Link>}>
       <ErrorMessage error={error} retry={reload} />
       {!book && !error && <p role="status">読み込んでいます。</p>}
       {book && (
@@ -30,6 +33,23 @@ export function BookDetail() {
               </div>
             ))}
           </dl>
+          <section className="notes">
+            <h2>メモ・引用</h2>
+            {book.notes.length === 0 && <p>まだありません。</p>}
+            <ul>
+              {book.notes.map((note) => (
+                <li key={note.id} className={note.kind}>
+                  <small>{NOTE_KIND[note.kind]}{note.page && ` ・ p. ${note.page}`}</small>
+                  <p className="body">{note.body}</p>
+                  <Link to={`/books/${id}/notes/${note.id}/edit`} aria-label={`この${NOTE_KIND[note.kind]}を編集`}>編集</Link>
+                </li>
+              ))}
+            </ul>
+            <div className="actions">
+              <Link className="button" to={`/books/${id}/notes/new?kind=memo`}>メモを追加</Link>
+              <Link className="button" to={`/books/${id}/notes/new?kind=quote`}>引用を追加</Link>
+            </div>
+          </section>
         </>
       )}
     </Page>

@@ -4,6 +4,7 @@ import type { AppEnv } from "../env";
 import { requireCsrf, requireSession } from "../middleware/security";
 import { books } from "./books";
 import { lookup } from "./lookup";
+import { notes } from "./notes";
 
 export const api = new Hono<AppEnv>()
   .use(requireSession, requireCsrf)
@@ -12,4 +13,5 @@ export const api = new Hono<AppEnv>()
     return c.json<SessionResponse>({ github_user_id: githubUserId, csrf_token: csrfToken });
   })
   .route("/books", books)
+  .route("/notes", notes)
   .route("/lookup", lookup);

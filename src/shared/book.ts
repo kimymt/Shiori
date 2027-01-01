@@ -1,14 +1,15 @@
-import type { BookInput, MetadataSource } from "./api";
+import type { BookInput, MetadataSource, NoteInput } from "./api";
 import { isDate } from "./date";
 import { toIsbn13 } from "./isbn";
 
 const SOURCES: readonly string[] = ["manual", "ndl", "other"] satisfies MetadataSource[];
 
-export type ParseResult = { ok: true; value: BookInput } | { ok: false; message: string };
+export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
+
+const fail = (message: string) => ({ ok: false, message }) as const;
 
 /** 画面とAPIで共通の入力検証。前後の空白を除き、任意項目の空文字列はnullにする */
-export function parseBook(input: unknown): ParseResult {
-  const fail = (message: string): ParseResult => ({ ok: false, message });
+export function parseBook(input: unknown): ParseResult<BookInput> {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return fail("入力の形式が正しくありません。");
   const raw = input as Record<string, unknown>;
 
@@ -39,4 +40,16 @@ export function parseBook(input: unknown): ParseResult {
       metadata_source: source as MetadataSource,
     },
   };
+}
+
+/** メモ・引用の検証。本文の途中の改行と空白は残す */
+export function parseNote(input: unknown): ParseResult<NoteInput> {
+  if (typeof input !== "object" || input === null) return fail("入力の形式が正しくありません。");
+  const { kind, body, page = null } = input as Record<string, unknown>;
+  if (kind !== "memo" && kind !== "quote") return fail("種別が正しくありません。");
+  if (typeof body !== "string" || (page !== null && typeof page !== "string")) return fail("入力の形式が正しくありません。");
+  const value: NoteInput = { kind, body: body.trim(), page: page?.trim() || null };
+  if (!value.body) return fail("本文を入力してください。");
+  if (kind === "quote" && !value.page) return fail("引用にはページ番号を入力してください。");
+  return { ok: true, value };
 }
