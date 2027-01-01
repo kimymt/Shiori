@@ -14,7 +14,7 @@
 | `GITHUB_CLIENT_ID` | 変数 | OAuth App のクライアントID |
 | `GITHUB_CLIENT_SECRET` | シークレット | OAuth App のクライアントシークレット |
 | `ALLOWED_GITHUB_USER_ID` | 変数 | 利用を許可する GitHub 数値ID（1件） |
-| `APP_ORIGIN` | 変数 | アプリのオリジン（例: `https://shiori.pages.dev`）。リダイレクトURLと Origin 検証に使う |
+| `APP_ORIGIN` | 変数 | アプリのオリジン（例: `https://shiori.example.com`。ローカル開発では `http://localhost:<ポート>`）。リダイレクトURLと Origin 検証に使う |
 | `SESSION_SECRET` | シークレット | OAuth 一時 Cookie の署名・暗号化鍵（32バイト以上の乱数） |
 
 ローカル開発では `.dev.vars` に置く。リポジトリにはコミットしない。
@@ -24,6 +24,7 @@
 - Homepage URL: `APP_ORIGIN`
 - Authorization callback URL: `APP_ORIGIN/auth/callback`
 - スコープ: 要求しない（公開プロフィールの `id` 取得のみ）
+- 本番用とローカル開発用に、別々の OAuth App を登録する。
 
 2027年1月5日以降に新規登録する OAuth App は有効期限8時間のトークンのみを扱う。本アプリはログイン時にしかトークンを使わないため影響しない。出典: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
 
@@ -41,7 +42,7 @@
    - `GET https://api.github.com/user` で `id` を取得する（`User-Agent` ヘッダー必須）。
    - アクセストークンは破棄する（保存しない、ログに出さない）。
    - `id` が `ALLOWED_GITHUB_USER_ID` と一致しなければ 403 画面。
-   - 一致すればセッションを作成し、`shiori_oauth` を削除して `/` へリダイレクトする。
+   - 一致すれば、期限切れのセッション行をまとめて削除してから新しいセッションを作成し、`shiori_oauth` を削除して `/` へリダイレクトする。
 
 ## セッション
 
@@ -50,7 +51,7 @@
 - D1 の `sessions` テーブルには、セッションIDの SHA-256 ハッシュのみを保存する（[data-model.md](data-model.md)）。
 - 有効期限は作成から30日。期限切れのセッションは認証時に拒否し、削除する。
 - ログアウト（`POST /auth/logout`）でセッション行を削除し、Cookie を消す。
-- すべてのページと API（`/auth/*` と静的アセット、manifest、アイコンを除く）でセッションを確認する。未認証の API 要求は 401、ページ要求は `/login` へリダイレクト。
+- すべてのページと API でセッションを確認する。対象外は「未ログインで返すもの」に挙げるものだけとする。未認証の API 要求は 401、ページ要求は `/login` へリダイレクト。
 - セッション確認時に `github_user_id` が現在の `ALLOWED_GITHUB_USER_ID` と一致することも確認する（許可IDを変更したら既存セッションが無効になる）。
 
 ## CSRF 対策
@@ -61,6 +62,39 @@
 2. リクエストヘッダー `X-CSRF-Token` がセッションの `csrf_token` と一致する。トークンは `GET /api/session` で取得し、フロントエンドのメモリに保持する。
 
 SameSite=Lax の Cookie と合わせて多層で防ぐ。
+
+## 配信時の保護
+
+### 未ログインで返すもの
+
+静的アセットの要求も含め、すべての要求を Worker で先に受ける（`assets.run_worker_first: true`。[ADR-005](decisions/ADR-005-workers.md)）。未ログインで返すのは次のものだけとする。
+
+- `/auth/login`、`/auth/callback`
+- `/login` と `/forbidden` の画面
+- JavaScript、CSS、manifest、アイコン
+
+アプリ本体の HTML は、`/index.html` を直接指定された場合も含めて未ログインでは返さない。JavaScript は未ログインでも読めるため、秘密情報や読書データを埋め込まない。
+
+### 入口の限定
+
+本番では `workers.dev` とプレビュー URL を無効にし、独自ドメインだけで公開する。
+
+### 応答ヘッダー
+
+すべての応答に次を付ける。
+
+| ヘッダー | 内容 |
+| --- | --- |
+| `Content-Security-Policy` | スクリプトと通信は自サイトのみ。フレーム表示は禁止。WebAssembly は使わないため `'wasm-unsafe-eval'` を許可しない（[ADR-003](decisions/ADR-003-barcode.md)） |
+| `Permissions-Policy` | カメラは自サイトのみ |
+
+### 検証ページの例外
+
+フェーズ2-Aの検証ページに限り、認証なしで一時公開する。条件は次のとおり。
+
+- 本番とは別の Worker に置き、D1 とシークレットに接続しない。
+- カメラ映像と読取結果を端末の外へ送らない。
+- 検証が終わったら Worker を削除する。
 
 ## 受け入れ基準
 
