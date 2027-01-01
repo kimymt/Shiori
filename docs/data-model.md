@@ -50,7 +50,7 @@
 | `book_id` | TEXT | 必須 | `books.id`。本の削除時に連動して削除 |
 | `kind` | TEXT | 必須 | `memo`（メモ）または `quote`（引用） |
 | `body` | TEXT | 必須 | 本文。改行を含められる |
-| `page` | TEXT | 引用は必須 | ページ番号。「12」「xii」「12-13」などを許すため文字列 |
+| `page` | TEXT | 引用は必須 | ページ番号。「12」「xii」「12-13」などを許すため文字列。Kindle から入れたものは「位置185」の形にする |
 | `created_at` | TEXT | 必須 | 作成日時 |
 | `updated_at` | TEXT | 必須 | 更新日時 |
 

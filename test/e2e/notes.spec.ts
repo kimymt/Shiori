@@ -20,8 +20,10 @@ test("T-3-1〜T-3-4: メモと引用の追加、編集、削除", async ({ page 
 
   await page.getByRole("link", { name: "メモを追加" }).click();
   await page.getByLabel("本文").fill("メモです");
+  await page.getByLabel("ページ番号").fill("位置185");
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.locator(".notes li")).toHaveCount(2);
+  await expect(page.getByText("メモ ・ 位置185", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "このメモを編集" }).click();
   await page.getByLabel("本文").fill("直したメモ");

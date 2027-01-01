@@ -6,6 +6,9 @@ import { useLoad } from "../useLoad";
 
 export const NOTE_KIND = { memo: "メモ", quote: "引用" } as const;
 
+/** Kindleの位置番号には「p.」を付けない */
+const pageLabel = (page: string) => (page.startsWith("位置") ? page : `p. ${page}`);
+
 /** P-08 本の詳細 */
 export function BookDetail() {
   const id = useParams().id!;
@@ -39,7 +42,7 @@ export function BookDetail() {
             <ul>
               {book.notes.map((note) => (
                 <li key={note.id} className={note.kind}>
-                  <small>{NOTE_KIND[note.kind]}{note.page && ` ・ p. ${note.page}`}</small>
+                  <small>{NOTE_KIND[note.kind]}{note.page && ` ・ ${pageLabel(note.page)}`}</small>
                   <p className="body">{note.body}</p>
                   <Link to={`/books/${id}/notes/${note.id}/edit`} aria-label={`この${NOTE_KIND[note.kind]}を編集`}>編集</Link>
                 </li>

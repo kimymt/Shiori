@@ -59,9 +59,9 @@ describe("一覧の検索と絞り込み", () => {
     await addBook({ title: "猫", authors: "夏目 漱石", recorded_on: "2027-01-01" });
   });
 
-  it("T-3-6: 書名は表記の違いを無視し、著者名は入力のまま部分一致で探す", async () => {
+  it("T-3-6: 書名と著者名を、表記の違いを無視して部分一致で探す", async () => {
     expect(await titles("q=one piece")).toEqual(["Ｏｎｅ　Ｐｉｅｃｅ 1"]);
-    expect(await titles("q=夏目")).toEqual(["猫"]);
+    for (const q of ["夏目", "夏目漱石", "夏目 漱石", "夏目　漱石", "目 漱"]) expect(await titles(`q=${q}`), q).toEqual(["猫"]);
     expect(await titles("q=%")).toEqual(["100%の_本"]);
     expect(await titles("q=_")).toEqual(["100%の_本"]);
     expect(await titles("q=なし")).toEqual([]);
