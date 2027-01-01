@@ -10,11 +10,11 @@
 
 ## 1. 認証（[auth.md](auth.md)）
 
-`test/worker/auth.test.ts` の自動テストで確認する。T-1-3 は、GitHubの応答を差し替えた自動テストには合格しており、実際のアカウントでの確認が残っている。
+`test/worker/auth.test.ts` の自動テストで確認する。T-1-3 は、本番でも実際のアカウントで確認した（2027-01-01）。T-1-13 は、iPhoneのホーム画面アプリでのログインまで確認しており、再起動後の継続の確認が残っている。
 
 - [x] T-1-1 未ログインで `/` にアクセスすると `/login` にリダイレクトされる。
 - [x] T-1-2 未ログインで `/api/books` を呼ぶと 401 が返る。
-- [ ] T-1-3 許可IDのアカウントでログインすると一覧が表示され、`shiori_session` Cookie が HttpOnly・Secure・SameSite=Lax で発行される。
+- [x] T-1-3 許可IDのアカウントでログインすると一覧が表示され、`shiori_session` Cookie が HttpOnly・Secure・SameSite=Lax で発行される。
 - [x] T-1-4 許可ID以外の GitHub アカウントでログインすると利用不可画面になり、セッション行が作られない。
 - [x] T-1-5 `state` を改ざんしたコールバックは 400 になる。
 - [x] T-1-6 PKCE の `code_challenge_method=S256` が認可URLに含まれる。

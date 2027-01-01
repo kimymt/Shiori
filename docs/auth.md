@@ -17,7 +17,7 @@
 | `APP_ORIGIN` | 変数 | アプリのオリジン（本番は `https://shiori.mymt.casa`、ローカル開発では `http://localhost:8787`）。リダイレクトURLと Origin 検証に使う |
 | `SESSION_SECRET` | シークレット | OAuth 一時 Cookie の署名・暗号化鍵（32バイト以上の乱数） |
 
-ローカル開発では `.dev.vars` に置く。リポジトリにはコミットしない。
+本番では `APP_ORIGIN` を `wrangler.jsonc` に書き、残りの4つは `wrangler secret put` で入れる（ID類も、公開リポジトリに残さないためシークレットとして扱う）。ローカル開発では `.dev.vars` に置く。どちらの値もリポジトリにはコミットしない。
 
 ## GitHub OAuth App の設定
 

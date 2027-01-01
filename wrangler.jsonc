@@ -7,6 +7,8 @@
   "routes": [{ "pattern": "shiori.mymt.casa", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
+  // 残りの設定値はシークレットとして入れる（docs/auth.md）
+  "vars": { "APP_ORIGIN": "https://shiori.mymt.casa" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -15,6 +17,5 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
-  // database_idは本番D1の作成後に追加する
-  "d1_databases": [{ "binding": "DB", "database_name": "shiori", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "shiori", "database_id": "83283e36-462d-43d1-8e9f-9f977cf902dc", "migrations_dir": "migrations" }]
 }
