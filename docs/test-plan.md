@@ -57,14 +57,16 @@
 
 ## 4. エクスポート（[data-model.md](data-model.md)）
 
-- [ ] T-4-1 JSON が定義どおりの構造（`format`、`version`、`books[].notes[]`）で出力され、全件を含む。
-- [ ] T-4-2 JSON の値がない項目は `null` で出力される。
+`test/worker/export.test.ts` と `test/e2e/export.spec.ts` の自動テストで確認する。T-4-3 は文字コードと改行までを自動テストで確認しており、Excel と Numbers での表示の確認が残っている。
+
+- [x] T-4-1 JSON が定義どおりの構造（`format`、`version`、`books[].notes[]`）で出力され、全件を含む。
+- [x] T-4-2 JSON の値がない項目は `null` で出力される。
 - [ ] T-4-3 CSV が UTF-8 BOM 付き・CRLF で出力され、Excel と Numbers で文字化けせずに開ける。
-- [ ] T-4-4 改行・カンマ・二重引用符を含む本文が CSV で正しく1セルに入る。
-- [ ] T-4-5 `=` で始まる本文のセルの先頭に `'` が付く。
-- [ ] T-4-6 メモ・引用のない本も CSV に1行出力される。
-- [ ] T-4-7 `sessions` の内容がどちらの出力にも含まれない。
-- [ ] T-4-8 ファイル名が `shiori-export-YYYYMMDD-HHMMSS` 形式（Asia/Tokyo）になる。
+- [x] T-4-4 改行・カンマ・二重引用符を含む本文が CSV で正しく1セルに入る。
+- [x] T-4-5 `=` で始まる本文のセルの先頭に `'` が付く。
+- [x] T-4-6 メモ・引用のない本も CSV に1行出力される。
+- [x] T-4-7 `sessions` の内容がどちらの出力にも含まれない。
+- [x] T-4-8 ファイル名が `shiori-export-YYYYMMDD-HHMMSS` 形式（Asia/Tokyo）になる。
 - [ ] T-4-9 実機: ホーム画面から起動したアプリで CSV と JSON を「ファイル」に保存でき、アプリの操作に戻れる。
 
 ## 5. 公開前

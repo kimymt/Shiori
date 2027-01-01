@@ -3,6 +3,7 @@ import type { SessionResponse } from "../../shared/api";
 import type { AppEnv } from "../env";
 import { requireCsrf, requireSession } from "../middleware/security";
 import { books } from "./books";
+import { exportCsv, exportJson } from "./export";
 import { lookup } from "./lookup";
 import { notes } from "./notes";
 
@@ -14,4 +15,6 @@ export const api = new Hono<AppEnv>()
   })
   .route("/books", books)
   .route("/notes", notes)
-  .route("/lookup", lookup);
+  .route("/lookup", lookup)
+  .get("/export.json", exportJson)
+  .get("/export.csv", exportCsv);
