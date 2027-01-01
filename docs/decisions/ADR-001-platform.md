@@ -1,6 +1,6 @@
 # ADR-001: 実行基盤に Cloudflare Pages + Pages Functions + D1 を使う
 
-- 状態: 採用
+- 状態: [ADR-005](ADR-005-workers.md) により置き換え
 - 日付: 2027-01-01
 
 ## 背景

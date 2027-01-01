@@ -11,6 +11,7 @@
 | ファイル | 内容 |
 | --- | --- |
 | [docs/PLAN.md](docs/PLAN.md) | 仕様と開発計画の原本（決定事項と未決事項） |
+| [docs/implementation-plan.md](docs/implementation-plan.md) | フェーズごとの作業と完了条件 |
 | [docs/requirements.md](docs/requirements.md) | 機能要件（MUST / SHOULD / WON'T） |
 | [docs/data-model.md](docs/data-model.md) | データモデルの説明、CSV・JSONの出力形式 |
 | [migrations/0001_init.sql](migrations/0001_init.sql) | テーブル定義（唯一の正） |
@@ -21,7 +22,8 @@
 
 ## 技術構成（予定）
 
-- Cloudflare Pages（静的フロントエンド）＋ Pages Functions（API）
+- Cloudflare Workers（静的フロントエンドと API を1つの Worker で配信）
+- React + TypeScript（Vite）、API は Hono
 - Cloudflare D1（SQLite）
 - GitHub OAuth（許可したGitHub数値IDのみ利用可）
 

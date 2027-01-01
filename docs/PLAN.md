@@ -42,6 +42,8 @@ GitHub OAuthはアプリへの本人確認に使う。読書データをOpenAI�
 
 ## 開発フェーズ
 
+作業単位と完了条件は[実装計画](implementation-plan.md)に定める。
+
 ### 0. 前提と未決事項の確認
 
 「先に決めること」のうちMVPに必要な項目を決める。
@@ -52,7 +54,7 @@ GitHub OAuthはアプリへの本人確認に使う。読書データをOpenAI�
 
 ### 2. 基盤
 
-まずiPhoneのSafariでカメラによるバーコード読取とPWAのホーム画面起動を小さく確認する。その後、Pagesプロジェクト、D1、GitHubログインを用意し、自分以外が利用できないことを確認する。初期版はオンライン利用とする。
+まずiPhoneのSafariでカメラによるバーコード読取とPWAのホーム画面起動を小さく確認する。その後、Workersプロジェクト、D1、GitHubログインを用意し、自分以外が利用できないことを確認する。初期版はオンライン利用とする。
 
 ### 3. 書籍登録
 
@@ -107,9 +109,11 @@ GitHub OAuthはアプリへの本人確認に使う。読書データをOpenAI�
 - [x] **初期版の機能範囲**: 評価と所有状況は扱わない。タグは初期版に含めず、必要になった時点で検討する。CSVを含め、他サービスからのインポートは行わない。
 - [x] **インポート**: 他サービスからの取り込みは行わない。
 - [x] **エクスポート**: 全記録をCSVとJSONで出力する。CSVは表計算ソフト向け、JSONはAI連携とバックアップ向け。CSVの文字コードなど細部は仕様書で定める。
-- [ ] **バックアップからの復元**: JSONバックアップをアプリに戻す機能を用意するか、D1のバックアップ運用にするかを公開前に決める。これは他サービスからのインポートとは分けて扱う。
+- [x] **バックアップからの復元**: D1のTime Travelと、手元へのSQLエクスポートで行う。アプリに復元機能は作らない（[ADR-006](decisions/ADR-006-backup.md)）。これは他サービスからのインポートとは分けて扱う。
 - [x] **PWAの範囲**: iPhoneのSafariでホーム画面に追加してアプリ風に起動できることを目指す。初期版はオンライン利用とし、オフライン記録・同期は含めない。
-- [ ] **公開方法**: 公開URLや独自ドメインが必要か。Cloudflareの利用条件と費用を確認する。
+- [x] **公開方法**: Cloudflare Workersで配信し、独自ドメインを使う（[ADR-005](decisions/ADR-005-workers.md)）。
+- [ ] **ホスト名**: 公開に使う具体的なホスト名を、フェーズ2の基盤作成を始めるときに決める。
+- [ ] **費用とレート制限**: Cloudflareの利用条件と費用を公開前に再確認し、レート制限を導入するかどうかを決める。
 
 ### 利用し始めてから判断できる
 
@@ -118,7 +122,8 @@ GitHub OAuthはアプリへの本人確認に使う。読書データをOpenAI�
 
 ## 技術上の確認事項
 
-- Pages FunctionsはD1をバインディングで使える。ただし使える機能はWorkersの一部。([Cloudflare Pages Functions bindings](https://developers.cloudflare.com/pages/functions/bindings/))
+- 当初はCloudflare Pagesを予定していたが、新規プロジェクトにはWorkersが推奨されているため変更した。Workersは既定で静的ファイルをWorkerより先に返すので、全ページでセッションを確認するには設定が必要になる。([Migrate from Pages to Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/))
+- iOSのホーム画面アプリでは、ファイルのダウンロード後に画面から戻れなくなる不具合が報告されている。書き出しでは共有シートを使い、実機で確認する。([WebKit 290847](https://bugs.webkit.org/show_bug.cgi?id=290847))
 - ブラウザ標準の`BarcodeDetector`は実験的機能で、主要ブラウザの一部で動作しない。バーコード読取を必須にするため、端末で動作する読取ライブラリとISBN手入力の手段を仕様に含める。([MDN: BarcodeDetector](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector))
 - GitHub OAuthでは`state`とPKCE（S256）が推奨される。2027年1月5日以降に新規登録するGitHub AppとOAuth Appは、有効期限8時間のトークンのみをサポートする。ログイン時に本人確認だけ行い、その後は自前のセッションを使う設計なら影響を抑えられる。([GitHub Docs: Authorizing OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps))
 - Cloudflare Accessでログインを前段に置く方法もあるが、この計画ではアプリ自身のGitHub OAuthを採用する。([Cloudflare Access: GitHub](https://developers.cloudflare.com/cloudflare-one/identity/idp-integration/github/))

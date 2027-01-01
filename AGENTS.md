@@ -12,11 +12,18 @@
 
 ## 作業順序
 
-`docs/PLAN.md` の「開発フェーズ」に従う。
+`docs/PLAN.md` の「開発フェーズ」に従う。作業単位と完了条件は `docs/implementation-plan.md` に定める。
 
 1. フェーズ2の最初に、iPhone Safariでのカメラによるバーコード読取とPWAのホーム画面起動を小さな検証ページで確認する（`docs/decisions/ADR-003-barcode.md`）。
-2. Pagesプロジェクト、D1、GitHubログインを用意し、許可したID以外が利用できないことを確認する（`docs/auth.md`）。
+2. Workersプロジェクト、D1、GitHubログインを用意し、許可したID以外が利用できないことを確認する（`docs/auth.md`）。
 3. 書籍登録、読書記録、エクスポートの順に実装する。
+
+## プッシュ
+
+- プッシュには `git push` ではなく `git pushall` を使う。現在のブランチがGitHubとEntireの両方に送られ、Entireのセッション記録は非公開のEntireだけに送られる。`git push` ではセッション記録が送られない。
+- プッシュは、利用者から依頼されたときだけ行う。
+- `git pushall` はクローンごとの `.git/config` に置いたエイリアスで、内容は `git push origin HEAD && git push entire HEAD`。使えない場合は `git push` で代用せず、利用者に設定を確認する。
+- GitHubのリポジトリは公開されている。セッション記録をGitHubへ送らないため、`entire` リモートにGitHubのURLを追加せず、Entireの `checkpoint_push_remote` を `entire` から変更しない。
 
 ## 秘密情報
 
@@ -25,4 +32,4 @@
 
 ## 未決事項
 
-`docs/PLAN.md` の未チェック項目（バックアップからの復元、公開方法など）は決まるまで実装しない。
+`docs/PLAN.md` の未チェック項目（ホスト名、レート制限など）は決まるまで実装しない。
