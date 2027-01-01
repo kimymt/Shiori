@@ -1,4 +1,16 @@
-import type { ErrorResponse, SessionResponse } from "../shared/api";
+import type {
+  Book,
+  BookDetail,
+  BookInput,
+  BookListItem,
+  BookListResponse,
+  Candidate,
+  DuplicateBook,
+  DuplicatesResponse,
+  ErrorResponse,
+  LookupResponse,
+  SessionResponse,
+} from "../shared/api";
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -14,7 +26,8 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   let response: Response;
   try {
     response = await fetch(path, { ...init, headers });
-  } catch {
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
     throw new ApiError(0, "通信できませんでした。接続を確認してください。");
   }
   if (!response.ok) {
@@ -32,4 +45,31 @@ export async function getSession(): Promise<SessionResponse> {
 
 export async function logout(): Promise<void> {
   await request("/auth/logout", { method: "POST" });
+}
+
+async function send<T>(method: string, path: string, body: unknown): Promise<T> {
+  const response = await request(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return (await response.json()) as T;
+}
+
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return (await (await request(path, { signal })).json()) as T;
+}
+
+export const listBooks = async (signal?: AbortSignal): Promise<BookListItem[]> => (await get<BookListResponse>("/api/books", signal)).books;
+export const getBook = (id: string, signal?: AbortSignal) => get<BookDetail>(`/api/books/${encodeURIComponent(id)}`, signal);
+export const createBook = (input: BookInput) => send<Book>("POST", "/api/books", input);
+export const updateBook = (id: string, input: BookInput) => send<Book>("PATCH", `/api/books/${encodeURIComponent(id)}`, input);
+
+export async function deleteBook(id: string): Promise<void> {
+  await request(`/api/books/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function findDuplicates(isbn13: string | null, title: string, signal?: AbortSignal): Promise<DuplicateBook[]> {
+  const query = new URLSearchParams({ isbn: isbn13 ?? "", title });
+  return (await get<DuplicatesResponse>(`/api/books/duplicates?${query}`, signal)).books;
+}
+
+export async function lookupIsbn(isbn13: string, signal?: AbortSignal): Promise<Candidate[]> {
+  return (await get<LookupResponse>(`/api/lookup?isbn=${isbn13}`, signal)).candidates;
 }

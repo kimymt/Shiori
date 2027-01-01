@@ -14,7 +14,7 @@
 | [docs/implementation-plan.md](docs/implementation-plan.md) | フェーズごとの作業と完了条件 |
 | [docs/requirements.md](docs/requirements.md) | 機能要件（MUST / SHOULD / WON'T） |
 | [docs/data-model.md](docs/data-model.md) | データモデルの説明、CSV・JSONの出力形式 |
-| [migrations/0001_init.sql](migrations/0001_init.sql) | テーブル定義（唯一の正） |
+| [migrations/](migrations/) | テーブル定義（唯一の正） |
 | [docs/auth.md](docs/auth.md) | GitHub OAuthログイン、利用者制限、セッション、CSRF対策 |
 | [docs/ux.md](docs/ux.md) | 画面一覧と遷移 |
 | [docs/decisions/](docs/decisions/) | ADR（技術選定とその理由） |
@@ -35,6 +35,8 @@ cp .dev.vars.example .dev.vars   # 値を入れる。説明は docs/auth.md
 npm run db:migrate:local
 npm run dev                      # http://localhost:8787
 npm run check                    # 型検査、ビルド、テスト
+npx playwright install chromium  # 画面テストの準備（初回のみ）
+npm run test:e2e                 # 画面テスト
 ```
 
 Cookie に `Secure` を付けているため、`http://localhost` でのログインには Chrome か Firefox を使う。Safari ではログインが続かないことがある。

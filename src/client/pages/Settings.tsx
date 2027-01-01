@@ -1,21 +1,21 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import type { SessionResponse } from "../../shared/api";
 import { ApiError, logout } from "../api";
+import { ErrorMessage, Page } from "../components/ui";
 
 /** P-11 設定。書き出しはフェーズ5で作る */
 export function Settings({ session }: { session: SessionResponse }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
 
   async function onLogout() {
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await logout();
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) {
-        setError(e instanceof Error ? e.message : "ログアウトできませんでした。");
+        setError(e);
         setBusy(false);
         return;
       }
@@ -24,16 +24,20 @@ export function Settings({ session }: { session: SessionResponse }) {
   }
 
   return (
-    <>
-      <header>
-        <h1>設定</h1>
-        <Link className="button" to="/">一覧へ戻る</Link>
-      </header>
-      <main>
-        <p>ログイン中のGitHub ID: {session.github_user_id}</p>
-        {error && <p role="alert">{error}</p>}
-        <button type="button" disabled={busy} onClick={() => void onLogout()}>ログアウト</button>
-      </main>
-    </>
+    <Page title="設定" back="/">
+      <p>ログイン中のGitHub ID: {session.github_user_id}</p>
+      <ErrorMessage error={error} />
+      <button type="button" disabled={busy} onClick={() => void onLogout()}>ログアウト</button>
+      <section className="credit">
+        <h2>書誌情報について</h2>
+        <p>
+          書誌情報の取得に、<a href="https://ndlsearch.ndl.go.jp/" target="_blank" rel="noreferrer">国立国会図書館サーチ</a>のAPIを使っています。
+          国立国会図書館と、同サーチにデータを提供する機関の書誌情報を、著者名などの表記を整えて表示しています。
+        </p>
+        <p>
+          国立国会図書館の書誌情報のライセンスは、<a href="https://creativecommons.org/licenses/by/4.0/legalcode.ja" target="_blank" rel="noreferrer">クリエイティブ・コモンズ 表示 4.0 国際</a>です。
+        </p>
+      </section>
+    </Page>
   );
 }
