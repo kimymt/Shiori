@@ -22,6 +22,8 @@
 
 - プッシュには `git push` ではなく `git pushall` を使う。現在のブランチがGitHubとEntireの両方に送られ、Entireのセッション記録は非公開のEntireだけに送られる。`git push` ではセッション記録が送られない。
 - プッシュは、利用者から依頼されたときだけ行う。
+- GitHubの `main` はプルリクエスト経由でしか変更できない。作業は別のブランチで行い、`main` で `git pushall` を実行しない（GitHubでは拒否され、Entireの `main` だけが進んで履歴がずれる）。
+- プルリクエストは利用者がマージする。マージ後は `main` で `git pull` を実行し、続けて `git push entire main` でEntireの `main` をそろえる。
 - `git pushall` はクローンごとの `.git/config` に置いたエイリアスで、内容は `git push origin HEAD && git push entire HEAD`。使えない場合は `git push` で代用せず、利用者に設定を確認する。
 - GitHubのリポジトリは公開されている。セッション記録をGitHubへ送らないため、`entire` リモートにGitHubのURLを追加せず、Entireの `checkpoint_push_remote` を `entire` から変更しない。
 
@@ -32,4 +34,4 @@
 
 ## 未決事項
 
-`docs/PLAN.md` の未チェック項目（ホスト名、レート制限など）は決まるまで実装しない。
+`docs/PLAN.md` の未チェック項目（レート制限など）は決まるまで実装しない。

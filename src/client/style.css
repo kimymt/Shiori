@@ -1,0 +1,14 @@
+*, *::before, *::after { box-sizing: border-box; }
+:root { --ink: #1d2529; --accent: #1f4e5f; --line: #c5d0d4; --danger: #a32222; }
+body { margin: 0; font: 16px/1.7 system-ui, sans-serif; color: var(--ink); background: #fff; }
+header, main { max-width: 640px; margin: 0 auto; padding: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: calc(12px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.25rem; margin: 0; }
+.center { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 20px; text-align: center; }
+.center p { margin: 0; }
+.button, button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; font: inherit; color: var(--accent); background: #fff; border: 1px solid var(--accent); border-radius: 8px; text-decoration: none; cursor: pointer; }
+.primary { color: #fff; background: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #e0952f; outline-offset: 2px; }
+[role="alert"] { color: var(--danger); }

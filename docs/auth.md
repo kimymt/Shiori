@@ -14,7 +14,7 @@
 | `GITHUB_CLIENT_ID` | 変数 | OAuth App のクライアントID |
 | `GITHUB_CLIENT_SECRET` | シークレット | OAuth App のクライアントシークレット |
 | `ALLOWED_GITHUB_USER_ID` | 変数 | 利用を許可する GitHub 数値ID（1件） |
-| `APP_ORIGIN` | 変数 | アプリのオリジン（例: `https://shiori.example.com`。ローカル開発では `http://localhost:<ポート>`）。リダイレクトURLと Origin 検証に使う |
+| `APP_ORIGIN` | 変数 | アプリのオリジン（本番は `https://shiori.mymt.casa`、ローカル開発では `http://localhost:8787`）。リダイレクトURLと Origin 検証に使う |
 | `SESSION_SECRET` | シークレット | OAuth 一時 Cookie の署名・暗号化鍵（32バイト以上の乱数） |
 
 ローカル開発では `.dev.vars` に置く。リポジトリにはコミットしない。

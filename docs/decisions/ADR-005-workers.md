@@ -16,7 +16,7 @@ ADR-001 では Cloudflare Pages と Pages Functions を採用した。その後�
 - API のルーティングには Hono を使う。
 - 画面は React + TypeScript で作り、Vite でビルドする。
 - `assets.run_worker_first` を `true` にし、静的アセットの要求も含めて Worker を先に実行する。
-- 公開には独自ドメインを使う。本番では `workers.dev` とプレビュー URL を無効にする。
+- 公開には独自ドメイン `shiori.mymt.casa` を使う。本番では `workers.dev` とプレビュー URL を無効にする。
 
 ## 理由
 
