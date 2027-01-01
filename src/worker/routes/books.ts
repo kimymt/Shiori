@@ -27,20 +27,22 @@ export const books = new Hono<AppEnv>()
       return invalid(c, "年と月の指定が正しくありません。");
     }
     const period = month ? `${year}-${month.padStart(2, "0")}` : year;
-    const query = c.req.query("q")?.trim() ?? "";
+    const query = normalizeTitle(c.req.query("q") ?? "");
+    type Row = BookListItem & { title_normalized: string };
     // 作成日時は秒単位なので、同じ秒に登録した本は rowid で新しい順にする
-    const [list, years] = await c.env.DB.batch<BookListItem | { year: string }>([
+    const [list, years] = await c.env.DB.batch<Row | { year: string }>([
       c.env.DB.prepare(
-        `SELECT id, title, authors, recorded_on, (SELECT count(*) FROM notes WHERE book_id = books.id) AS note_count
-         FROM books
-         WHERE (?1 = '' OR instr(title_normalized, ?1) > 0 OR instr(authors, ?2) > 0)
-           AND substr(recorded_on, 1, length(?3)) = ?3
+        `SELECT id, title, title_normalized, authors, recorded_on, (SELECT count(*) FROM notes WHERE book_id = books.id) AS note_count
+         FROM books WHERE substr(recorded_on, 1, length(?1)) = ?1
          ORDER BY recorded_on DESC, created_at DESC, rowid DESC`,
-      ).bind(normalizeTitle(query), query, period),
+      ).bind(period),
       c.env.DB.prepare("SELECT DISTINCT substr(recorded_on, 1, 4) AS year FROM books ORDER BY year DESC"),
     ]);
     return c.json<BookListResponse>({
-      books: list!.results as BookListItem[],
+      // 著者名の正規化（NFKC）はSQLでできないため、ここで照合する
+      books: (list!.results as Row[])
+        .filter((book) => book.title_normalized.includes(query) || normalizeTitle(book.authors ?? "").includes(query))
+        .map(({ title_normalized: _, ...book }) => book),
       years: (years!.results as { year: string }[]).map((row) => row.year),
     });
   })
