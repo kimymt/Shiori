@@ -1,0 +1,34 @@
+# Shiori
+
+紙の本の読書記録Webアプリ（個人用）。iPhoneのSafariでホーム画面から起動するPWAとして使う。
+
+## 状態
+
+仕様策定段階。コードはまだない。実装は `docs/` の仕様書に従う。
+
+## 仕様書
+
+| ファイル | 内容 |
+| --- | --- |
+| [docs/PLAN.md](docs/PLAN.md) | 仕様と開発計画の原本（決定事項と未決事項） |
+| [docs/requirements.md](docs/requirements.md) | 機能要件（MUST / SHOULD / WON'T） |
+| [docs/data-model.md](docs/data-model.md) | データモデルの説明、CSV・JSONの出力形式 |
+| [migrations/0001_init.sql](migrations/0001_init.sql) | テーブル定義（唯一の正） |
+| [docs/auth.md](docs/auth.md) | GitHub OAuthログイン、利用者制限、セッション、CSRF対策 |
+| [docs/ux.md](docs/ux.md) | 画面一覧と遷移 |
+| [docs/decisions/](docs/decisions/) | ADR（技術選定とその理由） |
+| [docs/test-plan.md](docs/test-plan.md) | 受け入れ基準 |
+
+## 技術構成（予定）
+
+- Cloudflare Pages（静的フロントエンド）＋ Pages Functions（API）
+- Cloudflare D1（SQLite）
+- GitHub OAuth（許可したGitHub数値IDのみ利用可）
+
+## 開発の進め方
+
+1. 仕様書を先に更新し、コードは後から合わせる。
+2. 実装差分は仕様書と照合して確認する。
+3. 仕様と実装が食い違う場合は、実装を変える前に仕様書を直すかどうかを判断する。
+
+AIコーディングエージェント向けの指示は [AGENTS.md](AGENTS.md) にある。
