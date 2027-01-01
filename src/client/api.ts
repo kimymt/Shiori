@@ -74,6 +74,13 @@ export async function deleteNote(id: string): Promise<void> {
   await request(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+/** ファイル名はサーバーが付けたものを使う */
+export async function exportFile(format: "csv" | "json"): Promise<File> {
+  const response = await request(`/api/export.${format}`);
+  const name = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? `shiori-export.${format}`;
+  return new File([await response.blob()], name, { type: format === "csv" ? "text/csv" : "application/json" });
+}
+
 export async function findDuplicates(isbn13: string | null, title: string, signal?: AbortSignal): Promise<DuplicateBook[]> {
   const query = new URLSearchParams({ isbn: isbn13 ?? "", title });
   return (await get<DuplicatesResponse>(`/api/books/duplicates?${query}`, signal)).books;

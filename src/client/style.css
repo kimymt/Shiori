@@ -60,6 +60,8 @@ dd { margin: 0; }
 .candidates { display: grid; gap: 8px; }
 .candidates button { width: 100%; }
 .candidates button:has(strong) { display: grid; justify-content: start; justify-items: start; text-align: left; color: var(--ink); background: var(--soft); }
+.export { margin-bottom: 40px; }
+.export .primary { width: 100%; }
 .credit { margin-top: 40px; font-size: .875rem; color: var(--sub); }
 .credit a { color: var(--accent); }
 

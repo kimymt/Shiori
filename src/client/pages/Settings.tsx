@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { SessionResponse } from "../../shared/api";
 import { ApiError, logout } from "../api";
+import { ExportFiles } from "../components/ExportFiles";
 import { ErrorMessage, Page } from "../components/ui";
 
-/** P-11 設定。書き出しはフェーズ5で作る */
+/** P-11 設定・書き出し */
 export function Settings({ session }: { session: SessionResponse }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -25,6 +26,8 @@ export function Settings({ session }: { session: SessionResponse }) {
 
   return (
     <Page title="設定" back="/">
+      <ExportFiles />
+      <h2>アカウント</h2>
       <p>ログイン中のGitHub ID: {session.github_user_id}</p>
       <ErrorMessage error={error} />
       <button type="button" disabled={busy} onClick={() => void onLogout()}>ログアウト</button>
