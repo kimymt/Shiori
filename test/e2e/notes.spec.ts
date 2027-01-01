@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+import { addManual, lookup, prepare, submit } from "./helpers";
+
+test.beforeEach(({ page }) => prepare(page));
+test.afterEach(async ({ page }) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "横にはみ出さない").toBe(true);
+});
+
+test("T-3-1〜T-3-4: メモと引用の追加、編集、削除", async ({ page }) => {
+  await addManual(page, "本");
+  await page.getByRole("link", { name: "引用を追加" }).click();
+  await page.getByLabel("本文").fill("1行目\n2行目");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("alert")).toContainText("引用にはページ番号を入力してください");
+  await expect(page.getByLabel("本文")).toHaveValue("1行目\n2行目");
+  await page.getByLabel("ページ番号").fill("12");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByText("引用 ・ p. 12")).toBeVisible();
+  expect(await page.locator(".notes .body").innerText()).toBe("1行目\n2行目");
+
+  await page.getByRole("link", { name: "メモを追加" }).click();
+  await page.getByLabel("本文").fill("メモです");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.locator(".notes li")).toHaveCount(2);
+
+  await page.getByRole("link", { name: "このメモを編集" }).click();
+  await page.getByLabel("本文").fill("直したメモ");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByText("直したメモ")).toBeVisible();
+
+  await page.getByRole("link", { name: "このメモを編集" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "削除" }).click();
+  await expect(page.locator(".notes li")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "編集", exact: true }).click();
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("メモ・引用1件も削除されます");
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "この本を削除" }).click();
+  await expect(page.getByText("まだ本がありません。")).toBeVisible();
+});
+
+test("メモの応答が失われても入力が残り、再試行で二重にならない", async ({ page }) => {
+  await addManual(page, "本");
+  await page.route("**/notes", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("link", { name: "メモを追加" }).click();
+  await page.getByLabel("本文").fill("大事なメモ");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("alert")).toContainText("通信できませんでした");
+  await expect(page.getByLabel("本文")).toHaveValue("大事なメモ");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.locator(".notes li")).toHaveCount(1);
+});
+
+test("T-3-6, T-3-7: 検索と絞り込みができ、詳細から戻っても条件が残る", async ({ page }) => {
+  await addManual(page, "猫の本");
+  await addManual(page, "犬の本");
+  await page.goto("/");
+  await page.getByLabel("書名・著者名で検索").fill("猫");
+  await expect(page.getByText("1冊見つかりました。")).toBeVisible();
+  const year = (await page.getByLabel("記録日の年").locator("option").nth(1).getAttribute("value"))!;
+  await page.getByLabel("記録日の年").selectOption(year);
+  await expect(page).toHaveURL(new RegExp(`year=${year}`));
+  await page.getByRole("link", { name: "猫の本" }).click();
+  await page.getByRole("link", { name: "戻る" }).click();
+  await expect(page.getByLabel("書名・著者名で検索")).toHaveValue("猫");
+  await expect(page.getByLabel("記録日の年")).toHaveValue(year);
+  await expect(page.locator(".books li")).toHaveCount(1);
+  await page.getByLabel("書名・著者名で検索").fill("鳥");
+  await expect(page.getByText("条件に合う本がありません。")).toBeVisible();
+  await page.getByLabel("書名・著者名で検索").fill("");
+  await expect(page.locator(".books li")).toHaveCount(2);
+});
+
+test("T-3-8: 連続モードの選択を覚え、登録後に読取画面へ戻る", async ({ page }) => {
+  await lookup(page, [{ title: "1冊目", authors: null, publisher: null }]);
+  await page.goto("/add/confirm?isbn=9784003101018");
+  await expect(page.getByLabel("書名")).toHaveValue("1冊目");
+  await page.getByLabel("登録後、続けて次の本を読み取る").check();
+  await submit(page);
+  await expect(page).toHaveURL(/\/add\/scan$/);
+  await expect(page.getByText("「1冊目」を登録しました")).toBeVisible();
+  await page.goto("/add/confirm?isbn=9784088725093");
+  await expect(page.getByLabel("登録後、続けて次の本を読み取る")).toBeChecked();
+});

@@ -27,11 +27,14 @@ export interface Book extends BookInput {
   updated_at: string;
 }
 
-export interface Note {
-  id: string;
+export interface NoteInput {
   kind: "memo" | "quote";
   body: string;
   page: string | null;
+}
+
+export interface Note extends NoteInput {
+  id: string;
   created_at: string;
   updated_at: string;
 }
@@ -41,6 +44,7 @@ export type DuplicateBook = Pick<Book, "id" | "title" | "authors" | "recorded_on
 export type BookDetail = Book & { notes: Note[] };
 export type Candidate = Pick<Book, "title" | "authors" | "publisher">;
 
-export interface BookListResponse { books: BookListItem[] }
+/** yearsは、絞り込みによらず本が登録されている年（新しい順） */
+export interface BookListResponse { books: BookListItem[]; years: string[] }
 export interface DuplicatesResponse { books: DuplicateBook[] }
 export interface LookupResponse { candidates: Candidate[] }

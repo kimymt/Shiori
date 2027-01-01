@@ -24,13 +24,22 @@ form button.danger { margin-top: 24px; }
 .field { display: grid; gap: 4px; }
 .field label { font-weight: 600; }
 .field p { margin: 0; }
-input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; color: inherit; background: #fff; border: 1px solid #7d8d94; border-radius: 8px; appearance: none; }
-input[type="date"] { text-align: left; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; color: inherit; background: #fff; border: 1px solid #7d8d94; border-radius: 8px; appearance: none; }
+textarea { resize: vertical; }
+/* iOSのSafariは日付の文字を独自に中央へ寄せる */
+input::-webkit-date-and-time-value { text-align: left; }
+input[type="radio"], input[type="checkbox"] { appearance: auto; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+fieldset { display: flex; gap: 24px; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+fieldset label, .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 input[aria-invalid="true"] { border-color: var(--danger); }
 [role="alert"] { color: var(--danger); }
 .error { display: grid; gap: 8px; justify-items: start; }
 .error p { margin: 0; }
 
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filters input { grid-column: 1 / -1; }
+select:disabled { opacity: .5; }
 .books { padding-bottom: 72px; }
 .books a { display: grid; padding: 12px 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
 .button.add { position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 52px; box-shadow: 0 2px 10px rgb(0 0 0 / .25); }
@@ -41,6 +50,12 @@ dl div { display: grid; grid-template-columns: 5em 1fr; gap: 12px; padding: 8px 
 dd { margin: 0; }
 
 .notice { padding: 16px; margin-bottom: 16px; background: #fdf4e3; border: 1px solid #d9a441; border-radius: 8px; }
+.notes { margin-top: 32px; }
+.notes li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.notes li a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.notes .body { margin: 4px 0; white-space: pre-wrap; }
+.notes .quote .body { padding-left: 12px; border-left: 3px solid var(--accent); }
+
 .notice li { display: grid; gap: 4px; justify-items: start; padding-bottom: 12px; }
 .candidates { display: grid; gap: 8px; }
 .candidates button { width: 100%; }

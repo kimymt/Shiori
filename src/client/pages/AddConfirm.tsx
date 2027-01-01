@@ -6,6 +6,10 @@ import { toIsbn13 } from "../../shared/isbn";
 import { createBook, findDuplicates, lookupIsbn } from "../api";
 import { BookForm, emptyDraft } from "../components/BookForm";
 import { ErrorMessage, Page } from "../components/ui";
+import { useAction } from "../useAction";
+import type { Added } from "./AddScan";
+
+const CONTINUOUS = "shiori.continuous"; // この端末での選択を覚える
 
 /** P-06 確認 */
 export function AddConfirm() {
@@ -28,9 +32,8 @@ function NewBook({ isbn13 }: { isbn13: string | null }) {
   const [lookup, setLookup] = useState<Lookup>({ state: isbn13 ? "loading" : "idle" });
   const [attempt, setAttempt] = useState(0);
   const [duplicates, setDuplicates] = useState<DuplicateBook[]>([]);
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false); // 再描画の前の連打も防ぐ
+  const [continuous, setContinuous] = useState(() => localStorage.getItem(CONTINUOUS) === "1");
+  const { busy, error, run, fail } = useAction();
   const noticeRef = useRef<HTMLElement>(null);
 
   /** 裏で届いた書誌は、未入力の欄にだけ入れる */
@@ -70,14 +73,10 @@ function NewBook({ isbn13 }: { isbn13: string | null }) {
   }, [isbn13]);
 
   /** acceptedは、利用者が見たうえで別の本として登録すると決めた候補 */
-  async function register(accepted: DuplicateBook[]) {
-    if (busyRef.current) return;
+  function register(accepted: DuplicateBook[]) {
     const parsed = parseBook(draft);
-    if (!parsed.ok) return setError(new Error(parsed.message));
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    try {
+    if (!parsed.ok) return fail(parsed.message);
+    void run(async () => {
       // 保存後に応答だけが失われた場合の二重登録を防ぐため、毎回調べ直す
       const found = await findDuplicates(parsed.value.isbn13, parsed.value.title);
       if (found.some((book) => !accepted.some((a) => a.id === book.id))) {
@@ -86,13 +85,9 @@ function NewBook({ isbn13 }: { isbn13: string | null }) {
         return;
       }
       const book = await createBook(parsed.value);
-      await navigate(`/books/${book.id}`, { replace: true });
-    } catch (e) {
-      setError(e);
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
+      if (isbn13 && continuous) await navigate("/add/scan", { replace: true, state: { title: book.title, isbn13 } satisfies Added });
+      else await navigate(`/books/${book.id}`, { replace: true });
+    });
   }
 
   return (
@@ -109,7 +104,7 @@ function NewBook({ isbn13 }: { isbn13: string | null }) {
               </li>
             ))}
           </ul>
-          <button type="button" disabled={busy} onClick={() => void register(duplicates)}>新しい本として登録</button>
+          <button type="button" disabled={busy} onClick={() => register(duplicates)}>新しい本として登録</button>
         </section>
       )}
 
@@ -147,7 +142,20 @@ function NewBook({ isbn13 }: { isbn13: string | null }) {
         </ul>
       )}
 
-      <BookForm draft={draft} setDraft={setDraft} onSubmit={() => void register([])}>
+      <BookForm draft={draft} setDraft={setDraft} onSubmit={() => register([])}>
+        {isbn13 && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={continuous}
+              onChange={(e) => {
+                setContinuous(e.target.checked);
+                localStorage.setItem(CONTINUOUS, e.target.checked ? "1" : "0");
+              }}
+            />
+            登録後、続けて次の本を読み取る
+          </label>
+        )}
         <ErrorMessage error={error} />
         <button className="primary" type="submit" disabled={busy}>{busy ? "登録しています" : "登録"}</button>
       </BookForm>

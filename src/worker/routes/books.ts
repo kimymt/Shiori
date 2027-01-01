@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import type { Book, BookDetail, BookInput, BookListItem, BookListResponse, DuplicateBook, DuplicatesResponse, Note } from "../../shared/api";
-import { parseBook } from "../../shared/book";
+import { parseBook, parseNote } from "../../shared/book";
 import { toIsbn13 } from "../../shared/isbn";
 import { normalizeTitle } from "../../shared/title";
 import type { AppEnv } from "../env";
@@ -21,12 +21,28 @@ const values = (b: BookInput) =>
 
 export const books = new Hono<AppEnv>()
   .get("/", async (c) => {
+    const year = c.req.query("year") ?? "";
+    const month = c.req.query("month") ?? "";
+    if (!/^(?:\d{4})?$/.test(year) || !/^(?:0?[1-9]|1[0-2])?$/.test(month) || (month && !year)) {
+      return invalid(c, "年と月の指定が正しくありません。");
+    }
+    const period = month ? `${year}-${month.padStart(2, "0")}` : year;
+    const query = c.req.query("q")?.trim() ?? "";
     // 作成日時は秒単位なので、同じ秒に登録した本は rowid で新しい順にする
-    const { results } = await c.env.DB.prepare(
-      `SELECT id, title, authors, recorded_on, (SELECT count(*) FROM notes WHERE book_id = books.id) AS note_count
-       FROM books ORDER BY recorded_on DESC, created_at DESC, rowid DESC`,
-    ).all<BookListItem>();
-    return c.json<BookListResponse>({ books: results });
+    const [list, years] = await c.env.DB.batch<BookListItem | { year: string }>([
+      c.env.DB.prepare(
+        `SELECT id, title, authors, recorded_on, (SELECT count(*) FROM notes WHERE book_id = books.id) AS note_count
+         FROM books
+         WHERE (?1 = '' OR instr(title_normalized, ?1) > 0 OR instr(authors, ?2) > 0)
+           AND substr(recorded_on, 1, length(?3)) = ?3
+         ORDER BY recorded_on DESC, created_at DESC, rowid DESC`,
+      ).bind(normalizeTitle(query), query, period),
+      c.env.DB.prepare("SELECT DISTINCT substr(recorded_on, 1, 4) AS year FROM books ORDER BY year DESC"),
+    ]);
+    return c.json<BookListResponse>({
+      books: list!.results as BookListItem[],
+      years: (years!.results as { year: string }[]).map((row) => row.year),
+    });
   })
   .get("/duplicates", async (c) => {
     const isbnInput = c.req.query("isbn")?.trim();
@@ -71,6 +87,18 @@ export const books = new Hono<AppEnv>()
        metadata_source = ?, updated_at = ? WHERE id = ?`,
     ).bind(...values(parsed.value), now, book.id).run();
     return c.json<Book>({ id: book.id, ...parsed.value, created_at: book.created_at, updated_at: now });
+  })
+  .post("/:id/notes", async (c) => {
+    const book = await findBook(c.env.DB, c.req.param("id"));
+    if (!book) return notFound(c);
+    const parsed = parseNote(await c.req.json().catch(() => null));
+    if (!parsed.ok) return invalid(c, parsed.message);
+    const id = crypto.randomUUID();
+    const now = toDateTime(Date.now());
+    const { kind, body, page } = parsed.value;
+    await c.env.DB.prepare("INSERT INTO notes (id, book_id, kind, body, page, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, book.id, kind, body, page, now, now).run();
+    return c.json<Note>({ id, ...parsed.value, created_at: now, updated_at: now }, 201);
   })
   .delete("/:id", async (c) => {
     // メモと引用は外部キーの ON DELETE CASCADE で消える
