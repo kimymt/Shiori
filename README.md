@@ -4,7 +4,7 @@
 
 ## 状態
 
-開発中。基盤とログインを https://shiori.mymt.casa に公開し、動作を確認している段階。実装は `docs/` の仕様書に従う。
+初期版の機能を https://shiori.mymt.casa で公開している。実装は `docs/` の仕様書に従う。
 
 ## 仕様書
 
@@ -18,6 +18,7 @@
 | [docs/auth.md](docs/auth.md) | GitHub OAuthログイン、利用者制限、セッション、CSRF対策 |
 | [docs/ux.md](docs/ux.md) | 画面一覧と遷移 |
 | [docs/decisions/](docs/decisions/) | ADR（技術選定とその理由） |
+| [docs/operations.md](docs/operations.md) | デプロイ、切り戻し、バックアップ、復元、費用 |
 | [docs/test-plan.md](docs/test-plan.md) | 受け入れ基準 |
 
 ## 技術構成
