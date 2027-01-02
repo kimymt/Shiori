@@ -93,6 +93,17 @@ it("T-4-3〜T-4-6: CSVはBOMとCRLFを使い、特殊な文字と数式を正し
   ]);
 });
 
+it("T-4-5: 数式になりうる記号は、全角や改行でも打ち消す", async () => {
+  const risky = ["=1", "+1", "-1", "@A", "＝1", "＋1", "－1", "＠A", "\t=1", "\r=1", "\n=1"];
+  for (const [i, title] of risky.entries()) await addBook(`r${i}`, title, "2027-01-01");
+  await addBook("ok", "1＋1", "2026-01-01");
+  const rows = parseCsv(await (await request("/api/export.csv", { headers })).text()).slice(1);
+  expect(Object.fromEntries(rows.map(([id, title]) => [id, title]))).toEqual({
+    ...Object.fromEntries(risky.map((title, i) => [`r${i}`, `'${title}`])),
+    ok: "1＋1",
+  });
+});
+
 it("T-4-8: ファイル名は日本時間の日時になる", async () => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-01T15:04:05Z"));
   for (const extension of ["csv", "json"]) {

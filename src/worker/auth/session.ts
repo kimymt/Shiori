@@ -2,7 +2,7 @@ import { allowedUserId, type Session } from "../env";
 import { randomToken, sha256Hex } from "../crypto";
 import { toDateTime } from "../time";
 
-export const SESSION_COOKIE = "shiori_session";
+export const SESSION_COOKIE = "__Host-shiori_session"; // 別のサブドメインから上書きさせない（docs/auth.md）
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 /** 期限切れの行を片付けてからセッションを作り、Cookieに置くIDを返す */

@@ -1,9 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { Candidate } from "../../src/shared/api";
 
 export async function setup(page: Page) {
-  const url = test.info().project.use.baseURL!;
-  await page.context().addCookies([{ name: "shiori_session", value: "e2e-session", url, httpOnly: true, secure: true, sameSite: "Lax" }]);
+  // addCookiesはDomainを付けるため、__Host- のCookieを入れられない。本番と同じく応答のSet-Cookieで入れる
+  const cookie = "__Host-shiori_session=e2e-session; Path=/; HttpOnly; Secure; SameSite=Lax";
+  await page.route("**/e2e-login", (route) => route.fulfill({ headers: { "Set-Cookie": cookie }, body: "" }));
+  await page.goto("/e2e-login");
   // NDLには問い合わせない
   await page.route("**/api/lookup?*", (route) => route.fulfill({ json: { candidates: [] } }));
 }

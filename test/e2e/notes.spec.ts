@@ -44,6 +44,16 @@ test("T-3-1〜T-3-4: メモと引用の追加、編集、削除", async ({ page 
   await expect(page.getByText("まだ本がありません。")).toBeVisible();
 });
 
+test("T-3-11: 大きすぎるメモは保存せず、理由を示して入力を残す", async ({ page }) => {
+  await addManual(page, "長いメモの本");
+  await page.getByRole("link", { name: "メモを追加" }).click();
+  const text = "あ".repeat(400_000);
+  await page.getByLabel("本文").fill(text);
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("alert")).toContainText("1MB以内");
+  await expect(page.getByLabel("本文")).toHaveValue(text);
+});
+
 test("メモの応答が失われても入力が残り、再試行で二重にならない", async ({ page }) => {
   await addManual(page, "本");
   await page.route("**/notes", async (route) => {
@@ -92,6 +102,13 @@ test("T-3-6, T-3-7: 検索と絞り込みができ、詳細から戻っても条
   await expect(page.getByLabel("書名・著者名で検索")).toHaveValue("");
   await expect(pressed("記録日の年")).toHaveText("すべての年");
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("T-1-17: 検索語を、Refererに載せない", async ({ page }) => {
+  const request = page.waitForRequest((r) => r.url().includes("/api/books?"));
+  await page.goto("/?q=himitsu");
+  const { referer } = await (await request).allHeaders();
+  expect(referer ?? "").not.toContain("himitsu");
 });
 
 test("T-3-7: 文字の入力と年の選択を続けて行っても、どちらの条件も残る", async ({ page }) => {

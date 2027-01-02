@@ -17,7 +17,7 @@
 | `APP_ORIGIN` | 変数 | アプリのオリジン（本番は `https://shiori.mymt.casa`、ローカル開発では `http://localhost:8787`）。リダイレクトURLと Origin 検証に使う |
 | `SESSION_SECRET` | シークレット | OAuth 一時 Cookie の署名・暗号化鍵（32バイト以上の乱数） |
 
-本番では `APP_ORIGIN` を `wrangler.jsonc` に書き、残りの4つは `wrangler secret put` で入れる（ID類も、公開リポジトリに残さないためシークレットとして扱う）。ローカル開発では `.dev.vars` に置く。どちらの値もリポジトリにはコミットしない。
+本番では `APP_ORIGIN` を `wrangler.jsonc` に書き、残りの4つは `wrangler secret put` で入れる。このうち `GITHUB_CLIENT_ID` と `ALLOWED_GITHUB_USER_ID` は秘密ではなく、設定をリポジトリに残さないために同じ方法で入れる。GitHub の数値IDは誰でも調べられるため、隠しても保護にはならない。利用者の制限は、ログイン後の照合だけで成り立たせる。ローカル開発では `.dev.vars` に置く。どちらの値もリポジトリにはコミットしない。
 
 ## GitHub OAuth App の設定
 
@@ -40,19 +40,21 @@
    - `shiori_oauth` の署名と期限を検証し、`state` が一致しなければ 400。
    - `https://github.com/login/oauth/access_token` に `client_id`、`client_secret`、`code`、`redirect_uri`、`code_verifier` を POST し、アクセストークンを得る（`Accept: application/json`）。
    - `GET https://api.github.com/user` で `id` を取得する（`User-Agent` ヘッダー必須）。
-   - アクセストークンは破棄する（保存しない、ログに出さない）。
+   - アクセストークンは破棄する（保存しない、ログに出さない）。認可コードは URL に含まれるため、Workers Logs では URL の `?` 以降を記録しない（`wrangler.jsonc` の `observability.redact_query_string`）。
    - `id` が `ALLOWED_GITHUB_USER_ID` と一致しなければ 403 画面。
    - 一致すれば、期限切れのセッション行をまとめて削除してから新しいセッションを作成し、`shiori_oauth` を削除して `/` へリダイレクトする。
 
 ## セッション
 
-- セッションIDは32バイトの乱数（base64url）。Cookie `shiori_session` に置く。
+- セッションIDは32バイトの乱数（base64url）。Cookie `__Host-shiori_session` に置く。
   - 属性: HttpOnly、Secure、SameSite=Lax、Path=/、Max-Age=30日。
+  - `__Host-` を付けると、ブラウザは Secure・Path=/・Domain なしの Cookie だけを受け入れる。`mymt.casa` の別のサブドメインから上書きされるのを防ぐ。`shiori_oauth` は Path=/auth なので、この接頭辞を使えない。出典: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie
 - D1 の `sessions` テーブルには、セッションIDの SHA-256 ハッシュのみを保存する（[data-model.md](data-model.md)）。
 - 有効期限は作成から30日。期限切れのセッションは認証時に拒否し、削除する。
 - ログアウト（`POST /auth/logout`）でセッション行を削除し、Cookie を消す。
 - すべてのページと API でセッションを確認する。対象外は「未ログインで返すもの」に挙げるものだけとする。未認証の API 要求は 401、ページ要求は `/login` へリダイレクト。
-- セッション確認時に `github_user_id` が現在の `ALLOWED_GITHUB_USER_ID` と一致することも確認する（許可IDを変更したら既存セッションが無効になる）。
+- セッション確認時に `github_user_id` が現在の `ALLOWED_GITHUB_USER_ID` と一致することも確認し、一致しなければ拒否する。行は削除しないため、許可IDを元に戻すと以前のセッションも使えるようになる。
+- すべてのセッションを無効にするときは、`sessions` の行をすべて削除する（[operations.md](operations.md) の「すべてのログインを無効にする」）。
 
 ## CSRF 対策
 
@@ -81,12 +83,17 @@ SameSite=Lax の Cookie と合わせて多層で防ぐ。
 
 ### 応答ヘッダー
 
-すべての応答に次を付ける。
+すべての応答に次を付ける。ただし `Cache-Control` は、`/api/` と `/auth/` の応答だけに付ける。
 
 | ヘッダー | 内容 |
 | --- | --- |
 | `Content-Security-Policy` | スクリプトと通信は自サイトのみ。フレーム表示は禁止。WebAssembly は使わないため `'wasm-unsafe-eval'` を許可しない（[ADR-003](decisions/ADR-003-barcode.md)） |
 | `Permissions-Policy` | カメラは自サイトのみ |
+| `X-Content-Type-Options` | `nosniff`。ブラウザが内容から種類を推測して、HTML などとして扱うのを防ぐ |
+| `Referrer-Policy` | `strict-origin`。検索語や認可コードを含む URL を `Referer` ヘッダーに載せず、アクセスの記録に残さない。`no-referrer` は、CSRF 対策で確認する `Origin` が `null` になる場合があるため使わない |
+| `Cache-Control` | `no-store`。読書データとログイン途中の応答を、ブラウザや共有のキャッシュに残さない |
+
+Cloudflare の Workers Cache は、`Cache-Control` のない応答も保存し、ログインを確認せずに返す。有効にする場合は、先にこのヘッダーが付いていることを確かめる。出典: https://developers.cloudflare.com/workers/cache/configuration/
 
 ### 検証ページの例外
 

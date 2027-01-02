@@ -35,6 +35,14 @@ describe("メモ・引用", () => {
     expect((await call("POST", "/api/books/none/notes", { kind: "memo", body: "x" })).status).toBe(404);
   });
 
+  it("T-3-11: 1MBを超える要求は、理由を示して拒否する", async () => {
+    const response = await call("POST", `/api/books/${bookId}/notes`, { kind: "memo", body: "あ".repeat(400_000) });
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: { code: "too_large", message: expect.stringContaining("1MB") } });
+    expect(await notes()).toEqual([]);
+    expect((await call("POST", `/api/books/${bookId}/notes`, { kind: "memo", body: "あ".repeat(300_000) })).status).toBe(201);
+  });
+
   it("T-3-3: 編集と削除ができ、ページのないメモを引用には変えられない", async () => {
     const note = await (await call("POST", `/api/books/${bookId}/notes`, { kind: "memo", body: "x" })).json<Note>();
     expect((await call("PATCH", `/api/notes/${note.id}`, { kind: "quote" })).status).toBe(400);
