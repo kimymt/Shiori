@@ -148,7 +148,7 @@ Worker への要求とエラーを、Workers Logs に7日間残す。Cloudflare 
 | Settings → Rules → Rulesets | `main` への変更はプルリクエストと `check` の成功を必須にし、強制プッシュと削除を禁止する。所有者も迂回できない |
 | Settings → Advanced Security | シークレットスキャン、push protection、Dependabot の通知と修正を有効にする |
 
-- `check` は `.github/workflows/check.yml` の名前で、`npm ci` と `npm run check` を実行する。画面テストは含まないため、デプロイの前に手元で実行する。
+- `check`（`.github/workflows/check.yml`）は、`npm ci` と `npm run check` を実行する。画面テストは含まないため、デプロイの前に手元で実行する。
 - シークレットスキャンは、形式の決まったトークンを検出する。`SESSION_SECRET` のような独自の乱数は検出できないことがある。
 - GitHub Actions は、公開リポジトリでは無料で使える。リポジトリを非公開にすると、無料枠の時間を消費する。出典: https://docs.github.com/en/billing/concepts/product-billing/github-actions
 

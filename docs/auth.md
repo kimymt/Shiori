@@ -90,6 +90,7 @@ SameSite=Lax の Cookie と合わせて多層で防ぐ。
 | `Content-Security-Policy` | スクリプトと通信は自サイトのみ。フレーム表示は禁止。WebAssembly は使わないため `'wasm-unsafe-eval'` を許可しない（[ADR-003](decisions/ADR-003-barcode.md)） |
 | `Permissions-Policy` | カメラは自サイトのみ |
 | `X-Content-Type-Options` | `nosniff`。ブラウザが内容から種類を推測して、HTML などとして扱うのを防ぐ |
+| `Referrer-Policy` | `strict-origin`。検索語や認可コードを含む URL を `Referer` ヘッダーに載せず、アクセスの記録に残さない。`no-referrer` は、CSRF 対策で確認する `Origin` が `null` になる場合があるため使わない |
 | `Cache-Control` | `no-store`。読書データとログイン途中の応答を、ブラウザや共有のキャッシュに残さない |
 
 Cloudflare の Workers Cache は、`Cache-Control` のない応答も保存し、ログインを確認せずに返す。有効にする場合は、先にこのヘッダーが付いていることを確かめる。出典: https://developers.cloudflare.com/workers/cache/configuration/

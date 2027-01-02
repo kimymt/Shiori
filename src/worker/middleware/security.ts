@@ -23,6 +23,7 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
   c.res.headers.set("Content-Security-Policy", CSP);
   c.res.headers.set("Permissions-Policy", "camera=(self)");
   c.res.headers.set("X-Content-Type-Options", "nosniff");
+  c.res.headers.set("Referrer-Policy", "strict-origin");
   if (/^\/(?:api|auth)\//.test(c.req.path)) c.res.headers.set("Cache-Control", "no-store");
 });
 

@@ -40,7 +40,7 @@ describe("未ログイン", () => {
     expect((await request("/assets/missing.js")).status).toBe(404);
   });
 
-  it("すべての応答にCSP、Permissions-Policy、nosniffを付け、外部のスクリプトとWASMを許可しない", async () => {
+  it("すべての応答にCSPなどのヘッダーを付け、外部のスクリプトとWASMを許可しない", async () => {
     for (const path of ["/", "/login", "/forbidden", "/api/session", "/auth/login", "/auth/callback", "/icon-192.png"]) {
       const { headers } = await request(path);
       const csp = headers.get("Content-Security-Policy")!;
@@ -50,6 +50,7 @@ describe("未ログイン", () => {
       expect(csp, path).not.toContain("unsafe");
       expect(headers.get("Permissions-Policy"), path).toBe("camera=(self)");
       expect(headers.get("X-Content-Type-Options"), path).toBe("nosniff");
+      expect(headers.get("Referrer-Policy"), path).toBe("strict-origin");
     }
   });
 });
