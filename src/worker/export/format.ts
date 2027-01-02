@@ -21,7 +21,7 @@ const HEADER = [
 ];
 
 /** 表計算ソフトが数式として実行しないよう、先頭に ' を付ける */
-const safe = (value: string | null | undefined) => (value && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+const safe = (value: string | null | undefined) => (value && /^[=+\-@＝＋－＠\t\r\n]/.test(value) ? `'${value}` : value);
 
 const quote = (value: string | null | undefined) => {
   const text = value ?? "";
