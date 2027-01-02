@@ -7,6 +7,7 @@ const ENDPOINT = "https://ndlsearch.ndl.go.jp/api/opensearch";
 const NDL_CATALOG = "/books/R100000002-";
 const TOTAL_MS = 30_000;
 const QUICK_FAILURE_MS = 3_000;
+const MAX_BYTES = 256 * 1024;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
@@ -19,22 +20,22 @@ function decodeXml(text: string): string {
 }
 
 function texts(xml: string, tag: string): string[] {
-  return [...xml.matchAll(new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`, "g"))]
+  return [...xml.matchAll(new RegExp(`<${tag}(?:\\s[^<>]*)?>([^<]*)</${tag}>`, "g"))]
     .map((m) => decodeXml(m[1]!).trim())
     .filter(Boolean);
 }
 
 /** 「夏目, 漱石, 1867-1916」を「夏目 漱石」にする。団体名などはそのまま残す */
 export function formatAuthor(creator: string): string {
-  const name = creator.replace(/,\s*(?:\d{4}\??)?\s*-\s*(?:\d{4}\??)?\s*$/, "").trim();
-  const parts = name.split(/\s*[,/]\s*/);
+  const name = creator.replace(/,\s{0,5}(?:\d{4}\??)?\s{0,5}-\s{0,5}(?:\d{4}\??)?$/, "").trim();
+  const parts = name.split(/[,/]/).map((part) => part.trim());
   return parts.length === 2 && parts.every(Boolean) ? parts.join(" ") : name;
 }
 
 export function parseNdlResponse(xml: string, isbn13: string): Candidate[] {
   if (!/<openSearch:totalResults>\d+</.test(xml) || !/<\/rss>\s*$/.test(xml)) throw new Error("unexpected NDL response");
-  const found = [...xml.matchAll(/<item>(.*?)<\/item>/gs)]
-    .map((m) => m[1]!)
+  const found = xml.split("<item>").slice(1)
+    .flatMap((part) => (part.includes("</item>") ? [part.slice(0, part.indexOf("</item>"))] : []))
     .filter((item) => texts(item, "dc:identifier").some((id) => toIsbn13(id) === isbn13))
     .flatMap((item) => {
       const title = texts(item, "dc:title")[0];
@@ -57,6 +58,18 @@ export function parseNdlResponse(xml: string, isbn13: string): Candidate[] {
   return [...unique.values()];
 }
 
+/** Content-Lengthがない応答もあるため、届いた量で数える */
+async function readText(response: Response): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of response.body!) {
+    size += chunk.length;
+    if (size > MAX_BYTES) throw new Error("NDL response is too large");
+    chunks.push(chunk);
+  }
+  return new Blob(chunks).text();
+}
+
 export async function lookupNdl(isbn13: string): Promise<Candidate[]> {
   const url = `${ENDPOINT}?${new URLSearchParams({ isbn: isbn13, cnt: "10" })}`;
   const started = Date.now();
@@ -66,7 +79,7 @@ export async function lookupNdl(isbn13: string): Promise<Candidate[]> {
       signal: AbortSignal.timeout(TOTAL_MS - (Date.now() - started)),
     });
     if (!response.ok) throw new Error(`NDL responded ${response.status}`);
-    return parseNdlResponse(await response.text(), isbn13);
+    return parseNdlResponse(await readText(response), isbn13);
   };
   try {
     return await attempt();

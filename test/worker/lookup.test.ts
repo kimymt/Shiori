@@ -39,6 +39,14 @@ describe("NDLの応答の整形", () => {
     ["国立国会図書館", "国立国会図書館"],
     ["A, B, C", "A, B, C"],
   ])("%s → %s", (input, expected) => expect(formatAuthor(input)).toBe(expected));
+
+  // 長さの2乗で時間がかかる書き方だと、時間切れになる
+  it("異常に長い応答でも、すぐに解析を終える", () => {
+    const long = (text: string) => text.repeat(250_000 / text.length);
+    expect(formatAuthor(`a,${long(" ")}b`)).toBe("a b");
+    const rss = (items: string) => `<openSearch:totalResults>1</openSearch:totalResults>${items}</rss>`;
+    for (const part of ["<item>", "<item><dc:title ", "<item></item>"]) expect(parseNdlResponse(rss(long(part)), "9784088725093")).toEqual([]);
+  });
 });
 
 describe("/api/lookup", () => {
@@ -67,6 +75,14 @@ describe("/api/lookup", () => {
     const { response, fetchMock } = await run(async () => new Response("busy", { status: 503 }));
     expect(response.status).toBe(502);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("T-2-6: 応答が大きすぎれば、途中で読むのをやめて502を返す", async () => {
+    let sent = 0;
+    const endless = () => new ReadableStream({ pull: (c) => { sent += 65_536; c.enqueue(new Uint8Array(65_536).fill(32)); } });
+    const { response } = await run(async () => new Response(endless()));
+    expect(response.status).toBe(502);
+    expect(sent).toBeLessThan(2_000_000);
   });
 
   it("T-2-6: 時間がかかって失敗したときは再試行しない", async () => {
