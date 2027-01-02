@@ -28,8 +28,15 @@ export function BottomBar({ children }: { children: ReactNode }) {
     bar.addEventListener("focusin", update);
     // focusoutの時点ではactiveElementが変わっていないブラウザがある
     const later = () => setTimeout(update);
+    // キーボードを出したままスクロールすると、iOSでは固定した要素が上下に動くため、先に閉じる
+    const dismiss = (e: TouchEvent) => {
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && bar.contains(active) && !bar.contains(e.target as Node)) active.blur();
+    };
+    document.addEventListener("touchmove", dismiss, { passive: true });
     bar.addEventListener("focusout", later);
     return () => {
+      document.removeEventListener("touchmove", dismiss);
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
       bar.removeEventListener("focusin", update);

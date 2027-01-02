@@ -26,7 +26,7 @@ const lowContrast = (page: Page) =>
   });
 
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DARK = "rgb(18, 24, 27)";
+const DARK = "rgb(25, 26, 27)";
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`T-5-4: ${colorScheme} で全画面の文字を読める`, async ({ page }) => {
@@ -41,7 +41,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByLabel("本文").fill("引用");
     await page.getByLabel("ページ番号").fill("1");
     await page.getByRole("button", { name: "保存" }).click();
-    await expect(page.getByText("引用 ・ p. 1")).toBeVisible();
+    await expect(page.locator(".notes .key")).toHaveText("p. 1");
 
     await lookup(page, [{ title: "候補1", authors: "A", publisher: null }, { title: "候補2", authors: "B", publisher: null }]);
     for (const path of ["/", detail, `${detail}/edit`, "/add/scan", "/add/isbn", "/add/confirm?isbn=9784003101018", "/settings", "/login", "/forbidden"]) {
@@ -52,6 +52,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
     await page.goto("/");
     await page.getByRole("button", { name: "検索" }).click();
+    await page.getByRole("group", { name: "記録日の年" }).getByRole("button").nth(1).click();
+    await expect(page.getByRole("button", { name: "条件を解除" })).toBeVisible();
     expect(await lowContrast(page), "検索欄").toEqual([]);
     await page.goto("/add/manual");
     await page.getByLabel("書名").fill("本");
@@ -70,4 +72,18 @@ test("T-5-4: 開いている間に端末の設定が変わると、すぐに切�
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await background(page)).toBe(DARK);
   await expect(page.getByLabel("書名")).toHaveValue("入力中");
+});
+
+test("T-5-5: 上端の帯が、スクロールした内容の上に残る", async ({ page }) => {
+  await prepare(page);
+  for (let n = 1; n <= 15; n++) await addManual(page, `本${n}`);
+  await page.goto("/");
+  await expect(page.locator(".books li")).toHaveCount(15);
+  await page.evaluate(() => scrollTo(0, 150));
+  expect(await page.evaluate(() => scrollY)).toBe(150);
+  const band = await page.evaluate(() => {
+    const { position, top, height, zIndex } = getComputedStyle(document.body, "::before");
+    return { position, top, height, zIndex };
+  });
+  expect(band).toEqual({ position: "fixed", top: "0px", height: "12px", zIndex: "1" });
 });

@@ -7,7 +7,12 @@ import { useLoad } from "../useLoad";
 export const NOTE_KIND = { memo: "メモ", quote: "引用" } as const;
 
 /** Kindleの位置番号には「p.」を付けない */
-const pageLabel = (page: string) => (page.startsWith("位置") ? page : `p. ${page}`);
+const splitPage = (page: string) => (page.startsWith("位置") ? ["位置", page.slice(2).trim()] : ["p.", page]);
+
+function PageNumber({ page }: { page: string }) {
+  const [unit, number] = splitPage(page);
+  return <><small>{unit}</small> {number}</>;
+}
 
 /** P-08 本の詳細 */
 export function BookDetail() {
@@ -32,19 +37,22 @@ export function BookDetail() {
             {rows!.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd className={label === "記録日" || label === "ISBN" ? "num" : undefined}>{value}</dd>
               </div>
             ))}
           </dl>
           <section className="notes">
-            <h2>メモ・引用</h2>
+            <div className="columns"><span>ページ</span><h2>メモ・引用</h2></div>
             {book.notes.length === 0 && <p>まだありません。</p>}
             <ul>
               {book.notes.map((note) => (
-                <li key={note.id} className={note.kind}>
-                  <small>{NOTE_KIND[note.kind]}{note.page && ` ・ ${pageLabel(note.page)}`}</small>
-                  <p className="body">{note.body}</p>
-                  <Link to={`/books/${id}/notes/${note.id}/edit`} aria-label={`この${NOTE_KIND[note.kind]}を編集`}>編集</Link>
+                <li key={note.id}>
+                  <div className="key num">{note.page && <PageNumber page={note.page} />}</div>
+                  <div className="entry">
+                    <small>{NOTE_KIND[note.kind]}</small>
+                    <p className="body">{note.body}</p>
+                    <Link to={`/books/${id}/notes/${note.id}/edit`} aria-label={`この${NOTE_KIND[note.kind]}を編集`}>編集</Link>
+                  </div>
                 </li>
               ))}
             </ul>
