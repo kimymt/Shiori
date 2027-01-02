@@ -212,4 +212,12 @@ describe("セッション", () => {
     expect((await request("/api/session", { headers }, changed)).status).toBe(401);
     expect((await request("/", { headers }, changed)).headers.get("Location")).toBe("/login");
   });
+
+  it("T-1-16: 運用手順のSQLで、すべてのログインが無効になる", async () => {
+    const cookies = [(await login()).cookie!, (await login()).cookie!];
+    const statuses = () => Promise.all(cookies.map(async (cookie) => (await request("/api/session", { headers: { Cookie: cookie } })).status));
+    expect(await statuses()).toEqual([200, 200]);
+    await env.DB.prepare("DELETE FROM sessions").run();
+    expect(await statuses()).toEqual([401, 401]);
+  });
 });
