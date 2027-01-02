@@ -17,8 +17,9 @@
   }
 }
 body { margin: 0; font: 16px/1.7 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: anywhere; }
-/* 上端の帯。スクロールした内容が時計に重ならないよう固定する */
-body::before { content: ""; position: fixed; z-index: 1; inset: 0 0 auto; height: var(--top); background: linear-gradient(var(--band-top) calc(100% - 8px), var(--band) 0); }
+/* 上端の帯。iOSのホーム画面アプリは、上端に固定した要素のbackground-colorを時計の背景に使う。
+   疑似要素と高さ10px以下の要素は対象にならず、グラデーションの色は読まれない */
+.band { position: fixed; z-index: 1; inset: 0 0 auto; height: var(--top); background: var(--band-top) linear-gradient(transparent calc(100% - 8px), var(--band) 0); }
 header, main { max-width: 640px; margin: 0 auto; padding: 16px; }
 header { display: flex; align-items: center; gap: 12px; min-height: calc(var(--top) + 64px); padding-block: calc(var(--top) + 8px) 8px; border-bottom: 4px double var(--double); }
 header h1 { flex: 1; }

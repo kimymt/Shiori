@@ -74,16 +74,28 @@ test("T-5-4: 開いている間に端末の設定が変わると、すぐに切�
   await expect(page.getByLabel("書名")).toHaveValue("入力中");
 });
 
-test("T-5-5: 上端の帯が、スクロールした内容の上に残る", async ({ page }) => {
-  await prepare(page);
-  for (let n = 1; n <= 15; n++) await addManual(page, `本${n}`);
-  await page.goto("/");
-  await expect(page.locator(".books li")).toHaveCount(15);
-  await page.evaluate(() => scrollTo(0, 150));
-  expect(await page.evaluate(() => scrollY)).toBe(150);
-  const band = await page.evaluate(() => {
-    const { position, top, height, zIndex } = getComputedStyle(document.body, "::before");
-    return { position, top, height, zIndex };
+for (const [colorScheme, color] of [["light", "rgb(248, 190, 38)"], ["dark", DARK]] as const) {
+  test(`T-5-5: ${colorScheme} で上端の帯が、スクロールした内容の上に残る`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await prepare(page);
+    for (let n = 1; n <= 15; n++) await addManual(page, `本${n}`);
+    await page.goto("/");
+    await expect(page.locator(".books li")).toHaveCount(15);
+    await page.evaluate(() => scrollTo(0, 150));
+    expect(await page.evaluate(() => scrollY)).toBe(150);
+    // iOSは上端の中央、4px下にある固定要素の背景色を、時計の背景に使う。疑似要素は対象にならない
+    const band = await page.evaluate(() => {
+      const e = document.elementFromPoint(innerWidth / 2, 4)!;
+      const { width, height, top } = e.getBoundingClientRect();
+      return { name: e.className, position: getComputedStyle(e).position, color: getComputedStyle(e).backgroundColor, full: width === innerWidth, top, height };
+    });
+    expect(band).toEqual({ name: "band", position: "fixed", color, full: true, top: 0, height: 12 });
   });
-  expect(band).toEqual({ position: "fixed", top: "0px", height: "12px", zIndex: "1" });
+}
+
+test("T-5-5: ログイン前の画面にも上端の帯がある", async ({ page }) => {
+  for (const path of ["/login", "/forbidden"]) {
+    await page.goto(path);
+    await expect(page.locator(".band")).toHaveCSS("position", "fixed");
+  }
 });
