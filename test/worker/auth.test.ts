@@ -40,7 +40,7 @@ describe("未ログイン", () => {
     expect((await request("/assets/missing.js")).status).toBe(404);
   });
 
-  it("すべての応答にCSPとPermissions-Policyを付け、外部のスクリプトとWASMを許可しない", async () => {
+  it("すべての応答にCSP、Permissions-Policy、nosniffを付け、外部のスクリプトとWASMを許可しない", async () => {
     for (const path of ["/", "/login", "/forbidden", "/api/session", "/auth/login", "/auth/callback", "/icon-192.png"]) {
       const { headers } = await request(path);
       const csp = headers.get("Content-Security-Policy")!;
@@ -49,8 +49,20 @@ describe("未ログイン", () => {
       expect(csp, path).toContain("frame-ancestors 'none'");
       expect(csp, path).not.toContain("unsafe");
       expect(headers.get("Permissions-Policy"), path).toBe("camera=(self)");
+      expect(headers.get("X-Content-Type-Options"), path).toBe("nosniff");
     }
   });
+});
+
+it("T-1-15: APIと認証の応答だけを、キャッシュに残さない", async () => {
+  const headers = { Cookie: (await login()).cookie! };
+  const cacheControl = async (path: string, init?: RequestInit) => (await request(path, init)).headers.get("Cache-Control");
+  for (const path of ["/api/session", "/api/books", "/api/books/missing", "/api/export.json", "/api/export.csv"]) {
+    expect(await cacheControl(path, { headers }), path).toBe("no-store");
+    expect(await cacheControl(path), `未ログイン ${path}`).toBe("no-store");
+  }
+  for (const path of ["/auth/login", "/auth/callback", "/auth/missing"]) expect(await cacheControl(path), path).toBe("no-store");
+  for (const path of ["/login", "/manifest.webmanifest", "/icon-192.png"]) expect(await cacheControl(path), path).toContain("must-revalidate");
 });
 
 describe("ログイン", () => {

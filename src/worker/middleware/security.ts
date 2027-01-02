@@ -22,6 +22,8 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
   c.res = new Response(c.res.body, c.res); // ASSETSの応答はヘッダーを変更できないため作り直す
   c.res.headers.set("Content-Security-Policy", CSP);
   c.res.headers.set("Permissions-Policy", "camera=(self)");
+  c.res.headers.set("X-Content-Type-Options", "nosniff");
+  if (/^\/(?:api|auth)\//.test(c.req.path)) c.res.headers.set("Cache-Control", "no-store");
 });
 
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {

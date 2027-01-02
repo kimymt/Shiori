@@ -81,12 +81,16 @@ SameSite=Lax の Cookie と合わせて多層で防ぐ。
 
 ### 応答ヘッダー
 
-すべての応答に次を付ける。
+すべての応答に次を付ける。ただし `Cache-Control` は、`/api/` と `/auth/` の応答だけに付ける。
 
 | ヘッダー | 内容 |
 | --- | --- |
 | `Content-Security-Policy` | スクリプトと通信は自サイトのみ。フレーム表示は禁止。WebAssembly は使わないため `'wasm-unsafe-eval'` を許可しない（[ADR-003](decisions/ADR-003-barcode.md)） |
 | `Permissions-Policy` | カメラは自サイトのみ |
+| `X-Content-Type-Options` | `nosniff`。ブラウザが内容から種類を推測して、HTML などとして扱うのを防ぐ |
+| `Cache-Control` | `no-store`。読書データとログイン途中の応答を、ブラウザや共有のキャッシュに残さない |
+
+Cloudflare の Workers Cache は、`Cache-Control` のない応答も保存し、ログインを確認せずに返す。有効にする場合は、先にこのヘッダーが付いていることを確かめる。出典: https://developers.cloudflare.com/workers/cache/configuration/
 
 ### 検証ページの例外
 
