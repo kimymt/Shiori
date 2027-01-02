@@ -14,7 +14,7 @@
 
 - [x] T-1-1 未ログインで `/` にアクセスすると `/login` にリダイレクトされる。
 - [x] T-1-2 未ログインで `/api/books` を呼ぶと 401 が返る。
-- [x] T-1-3 許可IDのアカウントでログインすると一覧が表示され、`shiori_session` Cookie が HttpOnly・Secure・SameSite=Lax で発行される。
+- [x] T-1-3 許可IDのアカウントでログインすると一覧が表示され、`__Host-shiori_session` Cookie が HttpOnly・Secure・SameSite=Lax・Path=/・Domain なしで発行される。
 - [x] T-1-4 許可ID以外の GitHub アカウントでログインすると利用不可画面になり、セッション行が作られない。
 - [x] T-1-5 `state` を改ざんしたコールバックは 400 になる。
 - [x] T-1-6 PKCE の `code_challenge_method=S256` が認可URLに含まれる。

@@ -46,8 +46,9 @@
 
 ## セッション
 
-- セッションIDは32バイトの乱数（base64url）。Cookie `shiori_session` に置く。
+- セッションIDは32バイトの乱数（base64url）。Cookie `__Host-shiori_session` に置く。
   - 属性: HttpOnly、Secure、SameSite=Lax、Path=/、Max-Age=30日。
+  - `__Host-` を付けると、ブラウザは Secure・Path=/・Domain なしの Cookie だけを受け入れる。`mymt.casa` の別のサブドメインから上書きされるのを防ぐ。`shiori_oauth` は Path=/auth なので、この接頭辞を使えない。出典: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie
 - D1 の `sessions` テーブルには、セッションIDの SHA-256 ハッシュのみを保存する（[data-model.md](data-model.md)）。
 - 有効期限は作成から30日。期限切れのセッションは認証時に拒否し、削除する。
 - ログアウト（`POST /auth/logout`）でセッション行を削除し、Cookie を消す。

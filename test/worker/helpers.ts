@@ -42,7 +42,7 @@ export async function login(userId: number | null = ALLOWED_ID) {
   const response = await request(`/auth/callback?code=test-code&state=${url.searchParams.get("state")}`, {
     headers: { Cookie: cookie },
   });
-  return { response, github, cookie: cookieOf(response, "shiori_session"), authorizeUrl: url };
+  return { response, github, cookie: cookieOf(response, "__Host-shiori_session"), authorizeUrl: url };
 }
 
 export async function csrfToken(cookie: string): Promise<string> {

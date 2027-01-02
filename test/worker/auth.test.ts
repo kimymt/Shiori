@@ -56,13 +56,19 @@ describe("未ログイン", () => {
 
 it("T-1-15: APIと認証の応答だけを、キャッシュに残さない", async () => {
   const headers = { Cookie: (await login()).cookie! };
-  const cacheControl = async (path: string, init?: RequestInit) => (await request(path, init)).headers.get("Cache-Control");
-  for (const path of ["/api/session", "/api/books", "/api/books/missing", "/api/export.json", "/api/export.csv"]) {
-    expect(await cacheControl(path, { headers }), path).toBe("no-store");
-    expect(await cacheControl(path), `未ログイン ${path}`).toBe("no-store");
+  const cacheControl = async (path: string, status: number, init?: RequestInit) => {
+    const response = await request(path, init);
+    expect(response.status, path).toBe(status);
+    return response.headers.get("Cache-Control");
+  };
+  for (const path of ["/api/session", "/api/books", "/api/export.json", "/api/export.csv"]) {
+    expect(await cacheControl(path, 200, { headers }), path).toBe("no-store");
+    expect(await cacheControl(path, 401), path).toBe("no-store");
   }
-  for (const path of ["/auth/login", "/auth/callback", "/auth/missing"]) expect(await cacheControl(path), path).toBe("no-store");
-  for (const path of ["/login", "/manifest.webmanifest", "/icon-192.png"]) expect(await cacheControl(path), path).toContain("must-revalidate");
+  expect(await cacheControl("/api/books/missing", 404, { headers })).toBe("no-store");
+  expect(await cacheControl("/auth/login", 302)).toBe("no-store");
+  expect(await cacheControl("/auth/callback", 400)).toBe("no-store");
+  for (const path of ["/login", "/manifest.webmanifest", "/icon-192.png"]) expect(await cacheControl(path, 200), path).toContain("must-revalidate");
 });
 
 describe("ログイン", () => {
@@ -83,8 +89,9 @@ describe("ログイン", () => {
     const { response, cookie, github, authorizeUrl } = await login();
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("/");
-    const header = response.headers.getSetCookie().find((c) => c.startsWith("shiori_session="))!;
-    for (const attribute of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/", "Max-Age=2592000"]) expect(header).toContain(attribute);
+    const header = response.headers.getSetCookie().find((c) => c.startsWith("__Host-shiori_session="))!;
+    for (const attribute of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/;", "Max-Age=2592000"]) expect(header).toContain(attribute);
+    expect(header).not.toContain("Domain"); // __Host- の条件
     expect(response.headers.getSetCookie().some((c) => c.startsWith("shiori_oauth=;") && c.includes("Max-Age=0"))).toBe(true);
 
     const sent = JSON.parse(String(github.mock.calls[0]![1]!.body));
@@ -202,12 +209,13 @@ describe("セッション", () => {
       headers: { Cookie: cookie, Origin: ORIGIN, "X-CSRF-Token": await csrfToken(cookie) },
     });
     expect(response.status).toBe(204);
-    expect(cookieOf(response, "shiori_session")).toBe("shiori_session=");
+    expect(cookieOf(response, "__Host-shiori_session")).toBe("__Host-shiori_session=");
     expect((await request("/api/session", { headers: { Cookie: cookie } })).status).toBe(401);
   });
 
   it("T-1-12: 許可IDを変更すると既存のセッションが無効になる", async () => {
     const headers = { Cookie: (await login()).cookie! };
+    expect((await request("/api/session", { headers })).status).toBe(200);
     const changed = { ALLOWED_GITHUB_USER_ID: "3003" };
     expect((await request("/api/session", { headers }, changed)).status).toBe(401);
     expect((await request("/", { headers }, changed)).headers.get("Location")).toBe("/login");
