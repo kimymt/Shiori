@@ -50,6 +50,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect((await background(page)) === DARK, path).toBe(colorScheme === "dark");
       expect(await lowContrast(page), path).toEqual([]);
     }
+    await page.goto("/");
+    await page.getByRole("button", { name: "検索" }).click();
+    expect(await lowContrast(page), "検索欄").toEqual([]);
     await page.goto("/add/manual");
     await page.getByLabel("書名").fill("本");
     await page.getByRole("button", { name: "登録", exact: true }).click();

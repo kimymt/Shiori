@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { listBooks } from "../api";
+import { AddIcon, BottomBar, CloseIcon, SearchIcon, SettingsIcon } from "../components/BottomBar";
 import { ErrorMessage, Page } from "../components/ui";
 import { rememberList } from "../listPath";
 import { useLoad } from "../useLoad";
@@ -15,6 +17,9 @@ export function BookList() {
   const search = params.size ? `?${params}` : "";
   const { data, error, reload } = useLoad((signal) => listBooks(search, signal), search);
   const [text, setText] = useState(q);
+  const [searching, setSearching] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => rememberList(search), [search]);
 
@@ -33,26 +38,24 @@ export function BookList() {
     return () => clearTimeout(timer);
   }, [text, q]);
 
+  // iOSはタップの処理中にフォーカスしないとキーボードを出さないため、すぐに描画する
+  function toggleSearch(open: boolean) {
+    flushSync(() => setSearching(open));
+    (open ? input : searchButton).current?.focus({ preventScroll: true });
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    input.current?.blur(); // キーボードを閉じて結果を見せる
+  }
+
   return (
-    <Page title="Shiori" action={<Link className="button" to="/settings">設定</Link>}>
-      {data && (data.years.length > 0 || filtered) && (
-        <search className="filters">
-          <input type="search" aria-label="書名・著者名で検索" placeholder="書名・著者名で検索" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
-          <select aria-label="記録日の年" value={year} onChange={(e) => update({ year: e.target.value, month: e.target.value ? month : "" })}>
-            <option value="">すべての年</option>
-            {[...new Set([...data.years, ...(year ? [year] : [])])].map((y) => <option key={y} value={y}>{y}年</option>)}
-          </select>
-          <select aria-label="記録日の月" value={month} disabled={!year} onChange={(e) => update({ month: e.target.value })}>
-            <option value="">すべての月</option>
-            {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((m) => <option key={m} value={m}>{m}月</option>)}
-          </select>
-        </search>
-      )}
+    <Page title="Shiori">
       <ErrorMessage error={error} retry={reload} />
       {!data && !error && <p role="status">読み込んでいます。</p>}
       {data && filtered && <p role="status">{data.books.length ? `${data.books.length}冊見つかりました。` : "条件に合う本がありません。"}</p>}
       {data && !filtered && data.books.length === 0 && <p>まだ本がありません。</p>}
-      <ul className="books">
+      <ul className={searching ? "books searching" : "books"}>
         {data?.books.map((book) => (
           <li key={book.id}>
             <Link to={`/books/${book.id}`}>
@@ -66,7 +69,30 @@ export function BookList() {
           </li>
         ))}
       </ul>
-      <Link className="button primary add" to="/add/scan">本を追加</Link>
+      <BottomBar>
+        {searching ? (
+          <form role="search" className="glass filters" onSubmit={submit}>
+            <select aria-label="記録日の年" value={year} onChange={(e) => update({ year: e.target.value, month: e.target.value ? month : "" })}>
+              <option value="">すべての年</option>
+              {[...new Set([...(data?.years ?? []), ...(year ? [year] : [])])].map((y) => <option key={y} value={y}>{y}年</option>)}
+            </select>
+            <select aria-label="記録日の月" value={month} disabled={!year} onChange={(e) => update({ month: e.target.value })}>
+              <option value="">すべての月</option>
+              {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((m) => <option key={m} value={m}>{m}月</option>)}
+            </select>
+            <div className="query">
+              <input ref={input} type="search" enterKeyHint="search" aria-label="書名・著者名で検索" placeholder="書名・著者名で検索" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+              <button type="button" aria-label="検索を閉じる" onClick={() => toggleSearch(false)}><CloseIcon /></button>
+            </div>
+          </form>
+        ) : (
+          <nav className="glass bar" aria-label="メニュー">
+            <button ref={searchButton} type="button" className={filtered ? "active" : undefined} aria-label={filtered ? "検索（絞り込み中）" : undefined} onClick={() => toggleSearch(true)}><SearchIcon />検索</button>
+            <Link className="button primary" to="/add/scan"><AddIcon />本を追加</Link>
+            <Link className="button" to="/settings"><SettingsIcon />設定</Link>
+          </nav>
+        )}
+      </BottomBar>
     </Page>
   );
 }
