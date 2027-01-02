@@ -9,6 +9,8 @@
   "preview_urls": false,
   // 残りの設定値はシークレットとして入れる（docs/auth.md）
   "vars": { "APP_ORIGIN": "https://shiori.mymt.casa" },
+  // 検索語とログイン時の認可コードを記録に残さないよう、URLの ? 以降を除く（docs/operations.md）
+  "observability": { "enabled": true, "redact_query_string": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

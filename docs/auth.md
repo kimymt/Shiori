@@ -40,7 +40,7 @@
    - `shiori_oauth` の署名と期限を検証し、`state` が一致しなければ 400。
    - `https://github.com/login/oauth/access_token` に `client_id`、`client_secret`、`code`、`redirect_uri`、`code_verifier` を POST し、アクセストークンを得る（`Accept: application/json`）。
    - `GET https://api.github.com/user` で `id` を取得する（`User-Agent` ヘッダー必須）。
-   - アクセストークンは破棄する（保存しない、ログに出さない）。
+   - アクセストークンは破棄する（保存しない、ログに出さない）。認可コードは URL に含まれるため、Workers Logs では URL の `?` 以降を記録しない（`wrangler.jsonc` の `observability.redact_query_string`）。
    - `id` が `ALLOWED_GITHUB_USER_ID` と一致しなければ 403 画面。
    - 一致すれば、期限切れのセッション行をまとめて削除してから新しいセッションを作成し、`shiori_oauth` を削除して `/` へリダイレクトする。
 

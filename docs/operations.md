@@ -128,6 +128,17 @@ npx wrangler secret put <名前>     # 名前は docs/auth.md の一覧を参照
 - `ALLOWED_GITHUB_USER_ID` を変えている間は、以前のログインが使えなくなる。値を元に戻すと再び使えるため、ログインを無効にする目的では使わない。
 - `SESSION_SECRET` を変えても、ログイン中のセッションは有効なまま残る。この鍵はログイン途中の Cookie にだけ使う。
 
+## アクセスの記録
+
+Worker への要求とエラーを、Workers Logs に7日間残す。Cloudflare の管理画面（Workers & Pages → Observability）で見る。
+
+| 残るもの | 残らないもの |
+| --- | --- |
+| 日時、パス、メソッド、状態コード、接続元のIPアドレスなどの要求ヘッダー、Worker が出したエラー | URL の `?` 以降（検索語、ログイン時の認可コード）、要求と応答の本文。Cookie と、名前に `auth` や `token` を含むヘッダーの値は伏せ字になる |
+
+- 不正に使われた疑いがあるときは、`/forbidden` への移動、連続する 401、見覚えのない接続元がないかを調べる。
+- 出典: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
+
 ## GitHub の設定
 
 リポジトリの外にある設定なので、次の状態を保つ。変更は利用者が判断する。
@@ -143,7 +154,7 @@ npx wrangler secret put <名前>     # 名前は docs/auth.md の一覧を参照
 
 ## 費用と上限
 
-2027-01-01 に公式資料で確認した。出典: [Workers の料金](https://developers.cloudflare.com/workers/platform/pricing/)、[Workers の上限](https://developers.cloudflare.com/workers/platform/limits/)、[D1 の上限](https://developers.cloudflare.com/d1/platform/limits/)
+2027-01-01 に公式資料で確認した。出典: [Workers の料金](https://developers.cloudflare.com/workers/platform/pricing/)、[Workers の上限](https://developers.cloudflare.com/workers/platform/limits/)、[D1 の上限](https://developers.cloudflare.com/d1/platform/limits/)。Workers Logs は 2027-01-02 に確認した。出典: [Observability の料金](https://developers.cloudflare.com/observability/pricing/)
 
 | 項目 | 無料プラン | 超えた場合 |
 | --- | --- | --- |
@@ -152,6 +163,7 @@ npx wrangler secret put <名前>     # 名前は docs/auth.md の一覧を参照
 | D1 の読取 | 1日500万行 | 日本時間の午前9時までエラーになる |
 | D1 の書込 | 1日10万行 | 同上 |
 | D1 の容量 | 1データベース500MB | 書き込めなくなる |
+| Workers Logs | 1日0.5GB（アカウント全体） | 日本時間の午前9時まで記録が止まる。アプリは動く |
 
 有料プラン（月5ドルから）では、上限の代わりに超過分の料金がかかる。
 
