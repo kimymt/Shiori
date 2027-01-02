@@ -7,6 +7,7 @@
 ```
 wrangler.jsonc          main、assets、D1（DB）、カスタムドメイン
 migrations/             スキーマの唯一の正
+.github/workflows/      プルリクエストの自動検査
 src/shared/             ISBN検証・変換、書名正規化、日付（Asia/Tokyo）、API型
 src/worker/             index.ts（Hono）、auth/、middleware/、routes/、lookup/ndl.ts、export/
 src/client/             Reactの画面（P-01〜P-11）、APIクライアント、scanner/

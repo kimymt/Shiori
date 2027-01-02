@@ -4,21 +4,36 @@
 
 ## デプロイ
 
-1. プルリクエストを確認し、`npm run check` と `npm run test:e2e` が成功することを確かめる。
-2. スキーマを変更する場合は、先に「バックアップ」を行い、マイグレーションを適用する。
+1. プルリクエストをマージした後、手元の `main` をそろえる。レビューしていない変更を本番に出さないよう、`git status --short` に `?? .claude/`（手元のツールの設定）以外の行が表示されたら中止する。
+
+   ```sh
+   git switch main && git pull --ff-only && git status --short
+   ```
+
+2. 依存をロックファイルどおりに入れ直し、検査と画面テストが成功することを確かめる。
+
+   ```sh
+   npm ci && npm run check && npm run test:e2e
+   ```
+
+3. スキーマを変更する場合は、先に「バックアップ」を行い、マイグレーションを適用する。
 
    ```sh
    npx wrangler d1 migrations list shiori --remote    # 未適用のファイルを確認
    npx wrangler d1 migrations apply shiori --remote
    ```
 
-3. デプロイする。
+4. デプロイする。
 
    ```sh
    npm run build && npx wrangler deploy
    ```
 
-4. 未ログインの状態で `/` が `/login` へ移り、`/api/books` が 401 を返すことを確かめる。
+5. 未ログインの状態で `/` が `/login` へ移ることを確かめる。続けて次のコマンドを実行し、401 と `cache-control: no-store` が返ることを確かめる。
+
+   ```sh
+   curl -sS -o /dev/null -D - https://shiori.mymt.casa/api/books
+   ```
 
 ## 前の版に戻す
 
@@ -112,6 +127,19 @@ npx wrangler secret put <名前>     # 名前は docs/auth.md の一覧を参照
 - `GITHUB_CLIENT_ID` は公開される値。シークレットの値を誤って入れた場合は、GitHub でシークレットを作り直す。
 - `ALLOWED_GITHUB_USER_ID` を変えている間は、以前のログインが使えなくなる。値を元に戻すと再び使えるため、ログインを無効にする目的では使わない。
 - `SESSION_SECRET` を変えても、ログイン中のセッションは有効なまま残る。この鍵はログイン途中の Cookie にだけ使う。
+
+## GitHub の設定
+
+リポジトリの外にある設定なので、次の状態を保つ。変更は利用者が判断する。
+
+| 場所 | 状態 |
+| --- | --- |
+| Settings → Rules → Rulesets | `main` への変更はプルリクエストと `check` の成功を必須にし、強制プッシュと削除を禁止する。所有者も迂回できない |
+| Settings → Advanced Security | シークレットスキャン、push protection、Dependabot の通知と修正を有効にする |
+
+- `check` は `.github/workflows/check.yml` の名前で、`npm ci` と `npm run check` を実行する。画面テストは含まないため、デプロイの前に手元で実行する。
+- シークレットスキャンは、形式の決まったトークンを検出する。`SESSION_SECRET` のような独自の乱数は検出できないことがある。
+- GitHub Actions は、公開リポジトリでは無料で使える。リポジトリを非公開にすると、無料枠の時間を消費する。出典: https://docs.github.com/en/billing/concepts/product-billing/github-actions
 
 ## 費用と上限
 
